@@ -363,14 +363,7 @@ export function gitlabImages(doc: unknown): string[] {
 
 /** Where a source came from; decides which one is shown as the runtime's version. */
 export type SourceOrigin =
-  | 'version-file'
-  | 'manifest-pin'
-  | 'engines'
-  | 'package-manager'
-  | 'go-mod'
-  | 'go-work'
-  | 'docker'
-  | 'ci'
+  'version-file' | 'manifest-pin' | 'engines' | 'package-manager' | 'go-mod' | 'go-work' | 'docker' | 'ci'
 
 export interface RuntimeSource {
   runtime: RuntimeId
