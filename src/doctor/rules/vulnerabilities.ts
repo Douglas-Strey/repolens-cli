@@ -165,8 +165,7 @@ const OSV_RANK: Readonly<Record<OsvSeverity, number>> = { low: 0, medium: 1, hig
 const MAX_LISTED_ADVISORIES = 4
 
 export type DependencyAdvisories =
-  | { status: 'off' | 'failed' }
-  | { status: 'ok'; locked: LockedPackages; advisories: Map<string, OsvAdvisory[]> }
+  { status: 'off' | 'failed' } | { status: 'ok'; locked: LockedPackages; advisories: Map<string, OsvAdvisory[]> }
 
 /**
  * OSV.dev advisories for the locked packages, looked up once per scan and
