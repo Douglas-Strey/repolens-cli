@@ -89,7 +89,7 @@ every variable, route and script.
 
 ## `repolens doctor`
 
-`doctor` runs 35 checks for problems that cost teams time. Each finding has a stable
+`doctor` runs 36 checks for problems that cost teams time. Each finding has a stable
 code, a one-line explanation and a suggested fix:
 
 <p align="center">
@@ -135,7 +135,7 @@ when that version has known vulnerabilities. The PHP image you forgot in a Docke
 up the day the fix ships:
 
 <p align="center">
-  <img src="assets/demo-vulnerabilities.svg" alt="repolens doctor output: an error for PHP 8.3.10, pinned in the CI workflow and the Dockerfile, which misses 10 security releases rated up to critical, with the CVEs fixed in PHP 8.3.36 and a link to the announcement, and a warning for a Go 1.26.2 image that misses 6 security releases" width="760">
+  <img src="assets/demo-vulnerabilities.svg" alt="repolens doctor output: an error for PHP 8.3.10, pinned in the CI workflow and the Dockerfile, which misses 12 security releases rated up to critical, with the CVEs fixed in PHP 8.3.38 and a link to the announcement, and a warning for a Go 1.26.2 image that misses 8 security releases" width="760">
 </p>
 
 - **PHP, Node.js and Go.** An exact pin older than the latest security release of its line
@@ -450,11 +450,12 @@ takes around 35 ms, a synthetic 500-package monorepo (3,000 files) around 250 ms
 
 ## Roadmap
 
-**v0.5 (now)**: everything above. JavaScript/TypeScript and Go in depth; terminal, JSON,
-Markdown and agent output; an MCP server for AI assistants; 36 doctor checks, including
-known vulnerabilities in pinned runtimes and, with `--online`, in locked dependencies;
-`repolens setup` for a fresh clone; user and project configuration files, with
-per-finding ignores and a monorepo root's config.
+**v0.6 (now)**: everything above. JavaScript/TypeScript and Go in depth; terminal, JSON,
+Markdown and agent output; an MCP server for AI assistants; a diagram of the packages and
+services with `repolens graph`; 36 doctor checks, including known vulnerabilities in pinned
+runtimes and, with `--online`, in locked dependencies; `repolens setup` for a fresh clone;
+user and project configuration files, with per-finding ignores, a monorepo root's config
+and plugins that add your own technologies.
 
 **Next**
 - Python (Django, Flask, FastAPI, uv/Poetry), Rust (Cargo workspaces), PHP (Laravel, Composer)

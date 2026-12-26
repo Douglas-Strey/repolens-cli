@@ -92,7 +92,7 @@ todas as variáveis, rotas e scripts.
 
 ## `repolens doctor`
 
-O `doctor` roda 35 verificações de problemas que fazem equipes perderem tempo. Cada achado
+O `doctor` roda 36 verificações de problemas que fazem equipes perderem tempo. Cada achado
 tem um código estável, uma explicação de uma linha e uma correção sugerida:
 
 <p align="center">
@@ -138,7 +138,7 @@ versão, e avisa quando essa versão tem vulnerabilidades conhecidas. A imagem d
 ficou esquecida num Dockerfile aparece no mesmo dia em que a correção sai:
 
 <p align="center">
-  <img src="assets/demo-vulnerabilities.svg" alt="Saída do repolens doctor: um erro para o PHP 8.3.10, fixado no workflow de CI e no Dockerfile, que perdeu 10 releases de segurança classificadas até crítica, com os CVEs corrigidos no PHP 8.3.36 e o link do anúncio, e um aviso para uma imagem do Go 1.26.2 que perdeu 6 releases de segurança" width="760">
+  <img src="assets/demo-vulnerabilities.svg" alt="Saída do repolens doctor: um erro para o PHP 8.3.10, fixado no workflow de CI e no Dockerfile, que perdeu 12 releases de segurança classificadas até crítica, com os CVEs corrigidos no PHP 8.3.38 e o link do anúncio, e um aviso para uma imagem do Go 1.26.2 que perdeu 8 releases de segurança" width="760">
 </p>
 
 - **PHP, Node.js e Go.** Uma versão exata mais antiga que a última release de segurança da
@@ -467,12 +467,13 @@ máquina.
 
 ## Roadmap
 
-**v0.5 (atual)**: tudo o que está acima. JavaScript/TypeScript e Go em profundidade; saída
-para terminal, JSON, Markdown e agentes; um servidor MCP para assistentes de IA; 36
-verificações no doctor, incluindo vulnerabilidades conhecidas nos runtimes fixados e, com
-`--online`, nas dependências travadas; `repolens setup` para um clone novo; arquivos de
-configuração do usuário e do projeto, com exceções por achado e a configuração da raiz de
-um monorepo.
+**v0.6 (atual)**: tudo o que está acima. JavaScript/TypeScript e Go em profundidade; saída
+para terminal, JSON, Markdown e agentes; um servidor MCP para assistentes de IA; um diagrama
+dos pacotes e serviços com o `repolens graph`; 36 verificações no doctor, incluindo
+vulnerabilidades conhecidas nos runtimes fixados e, com `--online`, nas dependências
+travadas; `repolens setup` para um clone novo; arquivos de configuração do usuário e do
+projeto, com exceções por achado, a configuração da raiz de um monorepo e plugins que
+acrescentam as suas próprias tecnologias.
 
 **A seguir**
 - Python (Django, Flask, FastAPI, uv/Poetry), Rust (workspaces do Cargo), PHP (Laravel, Composer)

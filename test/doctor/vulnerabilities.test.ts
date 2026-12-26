@@ -112,17 +112,23 @@ describe('missedFixes', () => {
       '8.3.33',
       '8.3.35',
       '8.3.36',
+      '8.3.37',
+      '8.3.38',
     ])
-    expect(missedFixes('php', '8.3.36')).toEqual([])
-    expect(missedFixes('php', '8.6.0')).toEqual([])
-    expect(missedFixes('node', '22.23.4')).toEqual([])
+    expect(missedFixes('php', '8.3.38')).toEqual([])
+    expect(missedFixes('php', '8.7.0')).toEqual([])
+    expect(missedFixes('node', '22.24.0')).toEqual([])
     expect(missedFixes('node', '22.20.0').map((fix) => fix.version)).toEqual([
       '22.22.0',
       '22.22.2',
       '22.23.0',
       '22.23.2',
       '22.23.4',
+      '22.23.5',
+      '22.24.0',
     ])
+    // Announced as a security fix after the release; other lines weren't affected.
+    expect(missedFixes('node', '26.15.0')).toMatchObject([{ version: '26.15.1', severity: 'critical' }])
   })
 })
 
@@ -138,8 +144,8 @@ describe('findVulnerableRuntimes', () => {
         severity: 'error',
         category: 'security',
         message:
-          'PHP 8.3.10 (pinned in .github/workflows/ci.yml and Dockerfile) misses 10 security releases, rated up to critical; the latest is 8.3.36 (2026-10-21)',
-        hint: 'Upgrade to PHP 8.3.36 or later, which fixes CVE-2026-109618 and CVE-2026-109619: https://www.php.net/archive/2026.php',
+          'PHP 8.3.10 (pinned in .github/workflows/ci.yml and Dockerfile) misses 12 security releases, rated up to critical; the latest is 8.3.38 (2026-12-17)',
+        hint: 'Upgrade to PHP 8.3.38 or later, which fixes CVE-2026-128988, CVE-2026-150630, CVE-2026-150691, CVE-2026-151070 and CVE-2026-151113: https://www.php.net/archive/2026.php',
         files: ['.github/workflows/ci.yml', 'Dockerfile'],
         subject: 'php@8.3.10',
       },
@@ -150,16 +156,16 @@ describe('findVulnerableRuntimes', () => {
     const found = findVulnerableRuntimes([
       { runtime: 'go', version: '1.26.2', file: 'worker/Dockerfile' },
       { runtime: 'node', version: '22.20.0', file: '.nvmrc' },
-      { runtime: 'node', version: '22.23.4', file: 'ci.yml' },
+      { runtime: 'node', version: '22.24.0', file: 'ci.yml' },
     ])
     expect(found.map((d) => [d.severity, d.message])).toEqual([
       [
         'warning',
-        'Node.js 22.20.0 (pinned in .nvmrc) misses 5 security releases, rated up to high; the latest is 22.23.4 (2026-10-21)',
+        'Node.js 22.20.0 (pinned in .nvmrc) misses 7 security releases, rated up to high; the latest is 22.24.0 (2026-12-07)',
       ],
       [
         'warning',
-        'Go 1.26.2 (pinned in worker/Dockerfile) misses 6 security releases; the latest is 1.26.10 (2026-10-19)',
+        'Go 1.26.2 (pinned in worker/Dockerfile) misses 8 security releases; the latest is 1.26.12 (2026-12-08)',
       ],
     ])
   })

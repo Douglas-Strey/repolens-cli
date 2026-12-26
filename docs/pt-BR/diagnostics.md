@@ -265,7 +265,7 @@ warning · **Categoria:** security
   a versão fixada com uma tabela de releases de segurança desde 2024 que vem com ele,
   tirada dos anúncios de cada projeto: os posts de security releases do Node.js, as
   notícias do php.net e o histórico de releases do Go. A análise continua offline, e a
-  tabela é tão atual quanto a sua versão do RepoLens (última atualização em 2026-10-22).
+  tabela é tão atual quanto a sua versão do RepoLens (última atualização em 2026-12-26).
   Um diagnóstico por versão de runtime informa os arquivos, quantas releases de segurança
   a versão fixada perdeu, a maior severidade que o projeto deu a elas (o Go não classifica
   as correções) e a versão corrigida mais recente.
@@ -280,7 +280,7 @@ warning · **Categoria:** security
 - **Como corrigir:** atualize para a release mais recente da linha (a dica diz qual é e
   traz o link do anúncio), ou fixe a linha em vez do patch (`php:8.3-fpm`) quando as
   imagens são reconstruídas com frequência.
-- **Exemplo:** `PHP 8.3.10 (pinned in Dockerfile) misses 10 security releases, rated up to critical; the latest is 8.3.36 (2026-10-21)`
+- **Exemplo:** `PHP 8.3.10 (pinned in Dockerfile) misses 12 security releases, rated up to critical; the latest is 8.3.38 (2026-12-17)`
 
 ### `DEPENDENCY_VULNERABLE`
 
