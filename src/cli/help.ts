@@ -11,6 +11,7 @@ ${s.bold('Usage')}
   repolens [path] [options]                Scan a repository (default command)
   repolens doctor [path] [options]         Check for setup problems and inconsistencies
   repolens report [path] [options]         Generate a Markdown report
+  repolens graph [path] [options]          Draw how packages and services fit together (Mermaid)
   repolens setup [path] [options]          Set up the project: env file, services, dependencies
   repolens agent [init] [path] [options]   Generate context for coding agents ${s.dim('(experimental)')}
   repolens config [path]                   Show the configuration files and settings in effect
@@ -104,6 +105,27 @@ ${s.bold('Options')}
 
 For JSON, use ${s.cyan('repolens --json')}.
 `,
+  graph: (s) => `${s.bold('repolens graph')} [path] [options]
+
+Draw how the project fits together as a Mermaid flowchart: the packages and how
+they depend on each other, the Docker Compose services and databases they use,
+and which services are built from which package. GitHub, GitLab and VS Code
+render Mermaid in Markdown files.
+
+Every arrow comes from something the repository declares: a dependency, a
+variable that points at a published port, a database driver or ORM config, a
+build context, depends_on. Links that could mean two things are left out.
+
+${s.bold('Options')}
+      --markdown         Wrap the diagram in a Markdown code block
+      --json             Print the nodes and edges as JSON
+  -o, --output <file>    Write the diagram to a file
+  -v, --verbose          Include low-confidence findings
+
+${s.bold('Examples')}
+  ${s.cyan('repolens graph --markdown >> README.md')}
+  ${s.cyan('repolens graph -o architecture.mmd')}
+`,
   setup: (s) => `${s.bold('repolens setup')} [path] [options]
 
 Set up a freshly cloned project: create the local env file from the example,
@@ -182,7 +204,7 @@ Docs: https://github.com/Douglas-Strey/repolens-cli/blob/main/docs/cli.md#repole
 `,
   help: (s) => `${s.bold('repolens help')} [command]
 
-Show help for a command: scan, doctor, report, setup, agent, config, mcp.
+Show help for a command: scan, doctor, report, graph, setup, agent, config, mcp.
 `,
 }
 

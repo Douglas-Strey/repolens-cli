@@ -11,8 +11,10 @@ import { doctorRules } from '../doctor/rules/index.ts'
 import { gitExcludesFile } from '../facts/git-ignore.ts'
 import { createMcpServer, serveLines } from '../mcp/protocol.ts'
 import { callRepoLensTool, REPOLENS_TOOLS, SERVER_INSTRUCTIONS } from '../mcp/tools.ts'
+import { buildGraph, renderGraphJson } from '../output/graph.ts'
 import { renderDoctorJson, renderJson } from '../output/json.ts'
 import { renderMarkdown } from '../output/markdown.ts'
+import { MERMAID_MAX_EDGES, MERMAID_MAX_TEXT, renderMermaid, renderMermaidBlock } from '../output/mermaid.ts'
 import { createStyle, type RenderOptions, type Style, supportsColor, supportsUnicode } from '../output/style.ts'
 import { renderDoctor, renderScan } from '../output/terminal.ts'
 import { type SetupHost, systemHost } from '../setup/host.ts'
@@ -481,6 +483,24 @@ async function runMcpServer(args: CliArgs, io: CliIO, scanned: Scanned, err: Sty
   return EXIT_OK
 }
 
+/**
+ * The graph as Mermaid, or JSON with --json. Mermaid's own limits are only
+ * known where the diagram is drawn, so a graph past them is still printed,
+ * with a warning on stderr.
+ */
+function graphContent(result: ScanResult, args: CliArgs, io: CliIO, style: Style): string {
+  const graph = buildGraph(result)
+  if (args.json) return renderGraphJson(graph)
+  const mermaid = renderMermaid(graph)
+  if (graph.edges.length > MERMAID_MAX_EDGES || mermaid.length > MERMAID_MAX_TEXT) {
+    io.stderr.write(
+      `${style.yellow(style.symbols.warn)} This graph is larger than Mermaid draws by default (${MERMAID_MAX_EDGES} arrows, ${MERMAID_MAX_TEXT} characters).\n` +
+        `  ${style.dim('Graph one directory (repolens graph apps/web), or use --json with another tool.')}\n`,
+    )
+  }
+  return args.markdown ? renderMermaidBlock(graph) : mermaid
+}
+
 /** Configuration problems go to stderr, whatever the output format: stdout may be JSON for a script. */
 function printConfigWarnings(warnings: readonly ScanWarning[], io: CliIO, style: Style): void {
   for (const warning of warnings) {
@@ -607,6 +627,9 @@ export async function main(argv: readonly string[], io: CliIO): Promise<number> 
         break
       case 'report':
         content = renderMarkdown(result, { verbose })
+        break
+      case 'graph':
+        content = graphContent(result, args, io, err)
         break
       case 'agent':
         if (args.subcommand === 'init') {

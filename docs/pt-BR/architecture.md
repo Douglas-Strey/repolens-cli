@@ -162,6 +162,11 @@ Eles não fazem I/O. A CLI (`src/cli/main.ts`) decide para onde a saída vai.
   serviços, dev, test, …). Todo argumento derivado do repositório passa por `shellQuote`,
   então um nome de arquivo malicioso não consegue transformar uma sugestão copiada e colada
   em outro comando.
+- `src/output/graph.ts` monta o grafo do projeto (`repolens graph` e o diagrama do relatório)
+  a partir de um `ScanResult`, e deixa de fora qualquer ligação que poderia significar duas
+  coisas. O `src/output/mermaid.ts` o desenha; os rótulos só mantêm uma lista de caracteres
+  permitidos, então um nome de pacote malicioso não consegue acrescentar nós, links ou
+  diretivas.
 - `src/output/shared/` guarda os helpers de dados para texto que todos os formatos usam
   (rótulos, ordenações, resumos), para que as saídas de terminal, Markdown e agente
   concordem entre si.

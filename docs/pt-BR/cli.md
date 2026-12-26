@@ -7,6 +7,7 @@ repolens [path] [options]          Scan a repository (default command)
 repolens scan [path] [options]     Same as above
 repolens doctor [path] [options]   Check for setup problems and inconsistencies
 repolens report [path] [options]   Generate a Markdown report
+repolens graph [path] [options]    Draw how packages and services fit together (Mermaid)
 repolens setup [path] [options]    Set up the project: env file, services, dependencies
 repolens agent [init] [path] [options]  Generate context for coding agents (experimental)
 repolens config [path] [options]   Show the configuration files and settings in effect
@@ -39,7 +40,8 @@ caminho: `repolens doktor` imprime `Unknown command "doktor". Did you mean "doct
 Opções que só fazem sentido para um comando são rejeitadas nos outros (código de saída 2)
 em vez de serem ignoradas em silêncio: `--fail-on`/`--strict` só valem para `doctor`,
 `--force` só para `agent init`, e `--quiet` não pode ser combinada com `--verbose`.
-`report` sempre gera Markdown (use `repolens --json` para JSON), `doctor` imprime a
+`report` sempre gera Markdown (use `repolens --json` para JSON), `graph` imprime Mermaid ou
+`--json`, `doctor` imprime a
 própria visualização ou `--json`, e `agent` imprime Markdown.
 
 ## `repolens` / `repolens scan`
@@ -110,6 +112,48 @@ repolens report                     # imprime em stdout
 repolens report --output repolens.md
 repolens report --verbose           # inclui achados de baixa confiança
 ```
+
+## `repolens graph`
+
+Desenha como o projeto se organiza, num fluxograma [Mermaid](https://mermaid.js.org).
+GitHub, GitLab, VS Code e a maioria das ferramentas de documentação mostram o Mermaid num
+bloco de código `mermaid`, que o `--markdown` acrescenta.
+
+```sh
+repolens graph                      # imprime em stdout
+repolens graph --markdown >> README.md
+repolens graph -o architecture.mmd
+repolens graph apps/web             # um diretório
+repolens graph --json | jq '.edges[] | select(.kind == "uses")'
+```
+
+| Opção | Descrição |
+| --- | --- |
+| `--markdown` | Coloca o diagrama num bloco de código Markdown. |
+| `--json` | Imprime os nós e as arestas em JSON (veja [Saída JSON](json-schema.md#repolens-graph---json)). |
+| `-v, --verbose` | Inclui achados de baixa confiança. |
+
+Retângulos são pacotes, com os seus frameworks. Cilindros são bancos de dados, caches,
+armazenamento e motores de busca; os outros serviços do Compose têm as pontas arredondadas.
+Um banco fora do grupo do Docker Compose é um que o código usa e nenhum serviço do Compose
+fornece.
+
+| Seta | Desenhada quando |
+| --- | --- |
+| pacote → pacote | Um lista o outro como dependência e recebe a cópia do repositório: `workspace:`, um caminho `file:`, ou uma faixa que a versão dele satisfaz. Tracejada para `dev`, `peer` e `optional`. |
+| pacote → serviço | O pacote lê uma variável cuja URL local aponta para uma porta que o serviço publica (a seta traz o nome da variável), ou usa um banco que exatamente um serviço roda. |
+| pacote → pacote, com uma variável | A variável aponta para uma porta que o Dockerfile do outro pacote expõe. |
+| pacote → banco | Um driver, uma config de ORM ou de banco, ou uma URL de conexão diz isso, e nenhum serviço único corresponde. |
+| serviço → pacote (`built from`) | O contexto de build ou o Dockerfile do serviço fica no pacote. |
+| serviço → serviço (`starts after`) | `depends_on`. |
+
+Uma ligação que poderia significar duas coisas, como uma porta que dois serviços publicam,
+fica de fora. Um serviço que vários arquivos do Compose de um diretório definem
+(`compose.yaml` e `compose.prod.yaml`) aparece uma vez. As variáveis aparecem só pelo nome.
+
+O `repolens report` inclui o diagrama na seção de arquitetura, até 60 nós e 120 setas. O
+próprio Mermaid recusa mais de 500 setas ou 50.000 caracteres, a menos que a página aumente
+os limites; o `repolens graph` ainda imprime grafos maiores, com um aviso em stderr.
 
 ## `repolens setup`
 
@@ -396,6 +440,8 @@ console.log(renderMarkdown(result))
 `scan()` retorna o mesmo objeto que `repolens --json --verbose`, incluindo os achados de
 baixa confiança. Use `filterByConfidence(result, 'medium')` para obter o que a CLI mostra
 por padrão.
+`buildGraph(result)` devolve o grafo do `repolens graph --json`, e `renderMermaid(graph)` o
+desenha.
 
 `scan()` aplica o próprio `repolens.config.json` do diretório analisado. Passe
 `config: false` para ignorá-lo, ou escolha os arquivos você mesmo:

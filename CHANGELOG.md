@@ -7,6 +7,19 @@ All notable changes to RepoLens are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `repolens graph`: a Mermaid flowchart of how the project fits together. It shows the
+  packages and how they depend on each other, the Docker Compose services and databases
+  they use (with the variable that points there), the services built from a package and
+  `depends_on`. `--markdown` wraps it in a code block GitHub renders, and `--json` prints
+  the nodes and edges. Links that could mean two things are left out.
+  ([#17](https://github.com/Douglas-Strey/repolens-cli/issues/17))
+- `repolens report` includes the diagram in its Architecture section.
+- JSON: `environment.variables[].packages` and `databases.databases[].packages` list the
+  packages that read a variable or use a database.
+- Programmatic API: `buildGraph()` and `renderMermaid()`.
+
 ## [0.5.0] - 2026-10-22
 
 ### Added

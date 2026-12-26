@@ -16,6 +16,7 @@ import {
   extractHtmlEnvUsages,
   isPublicName,
   isTestUsagePath,
+  MAX_USED_IN,
   mergeVariables,
   nextConfigProvidedNames,
   nuxtRuntimeConfigNames,
@@ -797,6 +798,7 @@ describe('mergeVariables', () => {
       definedIn: ['.env'],
       documentedIn: ['.env.example'],
       usedIn: ['a.ts', 'b.ts'],
+      packages: ['.'],
       fallback: false,
       testOnly: false,
       public: false,
@@ -809,6 +811,23 @@ describe('mergeVariables', () => {
     expect(variables[2]?.suspiciousValueIn).toEqual([])
     expect(variables[3]).toMatchObject({ public: true, suspiciousValueIn: ['.env.example'] })
     expect(variables[4]).toMatchObject({ defined: false, documented: false, used: true, usedIn: ['c.ts'] })
+  })
+
+  it('lists every package that reads a variable, beyond the files in usedIn, but not tests or Compose files', () => {
+    const files = Array.from({ length: 8 }, (_, i) => `apps/api/src/f${i}.ts`)
+    const [variable] = mergeVariables(
+      [],
+      new Map([
+        ['DATABASE_URL', used([...files, 'apps/worker/main.ts', 'apps/e2e/tests/db.test.ts', 'infra/compose.yaml'])],
+      ]),
+      new Map(),
+      (file) => file.split('/').slice(0, 2).join('/'),
+    )
+    expect(variable?.usedIn).toHaveLength(MAX_USED_IN)
+    expect(variable?.packages).toEqual(['apps/api', 'apps/worker'])
+    const [passedOn] = mergeVariables([], new Map([['PORT', used(['compose.yaml'])]]))
+    expect(passedOn?.used).toBe(true)
+    expect(passedOn).not.toHaveProperty('packages')
   })
 
   it('applies implicit usages only to names declared in env files', () => {

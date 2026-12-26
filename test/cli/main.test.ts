@@ -37,6 +37,51 @@ function diagnostic(severity: Diagnostic['severity']): Diagnostic {
   return { code: 'X', severity, category: 'tooling', message: 'x' }
 }
 
+describe('main: graph', () => {
+  it('prints Mermaid, a Markdown block or JSON', async () => {
+    const cwd = await copyFixture('monorepo')
+    const plain = await runCli(['graph'], { cwd })
+    expect(plain).toMatchObject({ code: EXIT_OK, stderr: '' })
+    expect(plain.stdout).toMatch(/^flowchart LR\n/)
+    expect((await runCli(['graph', '--markdown'], { cwd })).stdout).toBe(`\`\`\`mermaid\n${plain.stdout}\`\`\`\n`)
+    const json = JSON.parse((await runCli(['graph', '--json'], { cwd })).stdout)
+    expect(json).toMatchObject({ schemaVersion: 1 })
+    expect(json.edges).toContainEqual({
+      from: 'package:apps/api',
+      to: 'service:docker-compose.yml:postgres',
+      kind: 'uses',
+      variables: ['DATABASE_URL'],
+    })
+    for (const text of [plain.stdout, JSON.stringify(json)]) {
+      expect(text).not.toContain(SECRET_SENTINEL)
+      expectNoPath(text, cwd)
+    }
+  })
+
+  it('writes the diagram to a file', async () => {
+    const cwd = await copyFixture('monorepo')
+    const run = await runCli(['graph', '-o', 'architecture.mmd'], { cwd })
+    expect(run.stdout).toContain('Wrote architecture.mmd')
+    expect(await fs.readFile(path.join(cwd, 'architecture.mmd'), 'utf8')).toBe(
+      (await runCli(['graph'], { cwd })).stdout,
+    )
+  })
+
+  it('still prints a graph Mermaid would refuse, with a warning on stderr', async () => {
+    const names = Array.from({ length: 24 }, (_, i) => `p${i}`)
+    const all = Object.fromEntries(names.map((name) => [name, '*']))
+    const files = Object.fromEntries(
+      names.map((name) => [`packages/${name}/package.json`, JSON.stringify({ name, dependencies: all })]),
+    )
+    const cwd = await makeProject({ ...files, 'package.json': '{"name":"big","workspaces":["packages/*"]}' })
+    const run = await runCli(['graph'], { cwd })
+    expect(run.code).toBe(EXIT_OK)
+    expect(run.stdout.match(/ --> /g)).toHaveLength(24 * 23)
+    expect(run.stderr).toContain('larger than Mermaid draws by default')
+    expect((await runCli(['graph', '--json'], { cwd })).stderr).toBe('')
+  })
+})
+
 describe('main: meta commands', () => {
   it('--version and -V print the version', async () => {
     for (const flag of ['--version', '-V']) {

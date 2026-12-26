@@ -194,6 +194,7 @@ describe('inferDatabases', () => {
       name: 'PostgreSQL',
       kind: 'relational',
       sources: ['config', 'dependency', 'docker', 'env'],
+      packages: ['.'],
       confidence: 'high',
       evidence: [
         'db service (postgres:17) in compose.yaml',
@@ -204,6 +205,25 @@ describe('inferDatabases', () => {
     })
     expect(database(result, 'redis').sources).toEqual(['docker'])
     expect(result.databases.some((d) => d.id === 'minio')).toBe(false)
+  })
+
+  it('says which packages use a database: runtime drivers, config files and code that reads its URL', () => {
+    const endpoints = [{ file: '.env', scheme: 'postgres', port: 5432, local: true }]
+    const result = inferDatabases(
+      input({
+        services: [parseComposeService('cache', { image: 'redis:8' }, 'compose.yaml')],
+        dependencies: [
+          nodeDep('pg', '^8.0.0', { package: 'apps/api' }),
+          nodeDep('pg', '^8.0.0', { package: 'packages/testing', type: 'devDependencies' }),
+        ],
+        envVariables: [{ ...envVar('DATABASE_URL', endpoints), packages: ['apps/worker'] }],
+        configs: { ...NO_CONFIGS, prismaProviders: [{ file: 'packages/db/schema.prisma', provider: 'postgresql' }] },
+        ownerOf: (file) => file.split('/').slice(0, 2).join('/'),
+      }),
+    )
+    expect(database(result, 'postgresql').packages).toEqual(['apps/api', 'apps/worker', 'packages/db'])
+    // A Compose service alone doesn't say who connects to it.
+    expect(database(result, 'redis')).not.toHaveProperty('packages')
   })
 
   it('recognizes Node and Go drivers, ignoring Go indirect requirements', () => {

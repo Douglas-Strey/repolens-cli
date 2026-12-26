@@ -11,6 +11,7 @@ import { gitTrackedFiles } from '../facts/git.ts'
 import { manifests, type ProjectManifests } from '../facts/manifests.ts'
 import {
   blankComments,
+  createOwnerResolver,
   isGenerated,
   MAX_SOURCE_FILE_BYTES,
   type SourceFiles,
@@ -715,11 +716,13 @@ function compareEndpoints(a: EnvEndpoint, b: EnvEndpoint): number {
  * matches are only reported for example files. `implicitUsages` (framework
  * conventions such as Nuxt runtime config, whose config supplies the value)
  * only mark variables that an env file declares; they never add new names.
+ * `ownerOf` gives the package directory a file belongs to.
  */
 export function mergeVariables(
   envFiles: readonly ParsedEnvFile[],
   usages: ReadonlyMap<string, Usage>,
   implicitUsages: ReadonlyMap<string, ReadonlySet<string>> = new Map(),
+  ownerOf: (file: string) => string = () => '.',
 ): EnvVariable[] {
   interface Accumulator {
     definedIn: Set<string>
@@ -770,6 +773,9 @@ export function mergeVariables(
     if (!isPlausibleEnvName(name)) continue
     const usage = used.get(name)
     const usedIn = [...(usage?.files ?? [])].sort(compareText)
+    // A Compose file passes variables on to containers; it isn't code that reads them.
+    const readers = usedIn.filter((file) => !/\.ya?ml$/i.test(file) && !isTestUsagePath(file))
+    const packages = [...new Set(readers.map(ownerOf))].sort(compareText)
     variables.push({
       name,
       defined: acc.definedIn.size > 0,
@@ -778,6 +784,7 @@ export function mergeVariables(
       definedIn: [...acc.definedIn].sort(compareText),
       documentedIn: [...acc.documentedIn].sort(compareText),
       usedIn: usedIn.slice(0, MAX_USED_IN),
+      ...(packages.length > 0 ? { packages } : {}),
       fallback: usage !== undefined && usedIn.length > 0 && !usage.required,
       testOnly: usedIn.length > 0 && usedIn.every(isTestUsagePath),
       public: isPublicName(name),
@@ -968,7 +975,7 @@ export const environmentAnalysis: Analyzer<EnvironmentAnalysis> = {
         .flatMap((parsed) => parsed.entries.map((e) => e.name)),
     )
     const collected = await collectUsages(ctx, sources, composePaths, documented)
-    const variables = mergeVariables(envFiles, collected.usages, collected.implicit)
+    const variables = mergeVariables(envFiles, collected.usages, collected.implicit, createOwnerResolver(project))
     const unused = new Set(variables.filter((variable) => !variable.used).map((variable) => variable.name))
     ctx.debug(`environment: ${envFiles.length} env files, ${variables.length} variables`)
     return {

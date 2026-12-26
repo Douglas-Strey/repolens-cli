@@ -1,6 +1,7 @@
 import type { DependencyKind, PackageDependencies, ScanResult } from '../types.ts'
 import { compareText } from '../utils/compare.ts'
 import { quickStart } from './commands.ts'
+import { buildGraph } from './graph.ts'
 import {
   cmd,
   connections,
@@ -44,6 +45,7 @@ import {
   table,
   text,
 } from './markdown/syntax.ts'
+import { renderMermaidBlock } from './mermaid.ts'
 import {
   configNote,
   countSeverities,
@@ -153,12 +155,27 @@ function servicesSummary(result: ScanResult): string | null {
   return items.length > 0 ? bullets(items) : null
 }
 
-function architecture(result: ScanResult): string | null {
+/** Past this size a diagram inside a page is unreadable; `repolens graph` still prints it. */
+const DIAGRAM_MAX_NODES = 60
+const DIAGRAM_MAX_EDGES = 120
+
+/** A diagram only helps when there is something to connect. */
+function diagram(result: ScanResult): string | null {
+  const graph = buildGraph(result)
+  if (graph.edges.length === 0) return null
+  if (graph.nodes.length > DIAGRAM_MAX_NODES || graph.edges.length > DIAGRAM_MAX_EDGES) {
+    return `_The diagram of ${plural(graph.nodes.length, 'package and service', 'packages and services')} is too large for this report. Print it with ${code('repolens graph')}._`
+  }
+  return renderMermaidBlock(graph).trimEnd()
+}
+
+function architecture(result: ScanResult, options: { diagram: boolean }): string | null {
   const links = connections(result)
   return section(
     'Architecture',
     2,
     architectureIntro(result),
+    options.diagram && diagram(result),
     section('Workspace packages', 3, packagesTable(result)),
     section(TERMS.entryPoints, 3, entrypointsList(result.project)),
     section('Top-level structure', 3, structureList(result.project)),
@@ -353,10 +370,12 @@ export function renderMarkdown(result: ScanResult, options: MarkdownOptions = {}
     ? text(truncate(safeText(result.project.description), DESCRIPTION_LIMIT))
     : null
 
+  const chosen = options.sections
   const renderers: Record<ReportSection, () => Block> = {
     overview: () => overview(result),
     quickStart: () => quickStartSection(result),
-    architecture: () => architecture(result),
+    // An assistant reading one part of the report gets the same links as text below the diagram.
+    architecture: () => architecture(result, { diagram: !chosen }),
     languages: () => section('Languages', 2, languagesTable(result)),
     frameworks: () => section('Frameworks', 2, frameworksTable(result, verbose)),
     dependencies: () => dependencies(result),
@@ -372,7 +391,6 @@ export function renderMarkdown(result: ScanResult, options: MarkdownOptions = {}
     configFiles: () => configFiles(result),
     scanNotes: () => scanNotes(result, verbose),
   }
-  const chosen = options.sections
   const sections = REPORT_SECTIONS.filter((id) => !chosen || chosen.includes(id)).map((id) => renderers[id]())
   const hasContent = sections.some((block) => typeof block === 'string')
 

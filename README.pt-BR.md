@@ -46,6 +46,7 @@ O RepoLens faz esse levantamento por você, lendo apenas os arquivos do reposit�
 ```sh
 npx @douglas-strey/repolens          # visão geral do diretório atual
 npx @douglas-strey/repolens doctor   # problemas de setup, com correções sugeridas
+npx @douglas-strey/repolens graph    # diagrama dos pacotes e serviços (Mermaid)
 npx @douglas-strey/repolens setup    # prepara um clone novo: arquivo de env, serviços, dependências
 npx @douglas-strey/repolens ../other-repo --json
 ```
@@ -160,6 +161,58 @@ ficou esquecida num Dockerfile aparece no mesmo dia em que a correção sai:
   nada.
 
 Detalhes em [docs/pt-BR/diagnostics.md](docs/pt-BR/diagnostics.md#runtime_vulnerable).
+
+## `repolens graph`
+
+Como os pacotes dependem uns dos outros, e qual deles fala com qual banco? O `graph` desenha
+isso como um fluxograma [Mermaid](https://mermaid.js.org), que o GitHub, o GitLab e o
+VS Code mostram dentro de um arquivo Markdown:
+
+<p align="center">
+  <img src="assets/demo-graph.svg" alt="Saída do repolens graph: um fluxograma Mermaid com os pacotes do workspace e os seus frameworks, os serviços do Docker Compose, e setas para as dependências entre pacotes e para as variáveis DATABASE_URL e REDIS_URL que ligam a API ao Postgres e ao Redis" width="760">
+</p>
+
+No GitHub, essa saída vira:
+
+```mermaid
+flowchart LR
+  subgraph workspace["Workspace packages"]
+    package_apps_api["@acme/api<br/>Fastify"]
+    package_apps_web["@acme/web<br/>Nuxt, Vue"]
+    package_packages_shared["@acme/shared"]
+    package_packages_ui["@acme/ui<br/>Vue"]
+  end
+  package_services_billing["github.com/acme/billing<br/>net/http"]
+  subgraph compose["Docker Compose"]
+    service_minio[("minio")]
+    service_postgres[("postgres<br/>PostgreSQL")]
+    service_redis[("redis")]
+  end
+  package_apps_api --> package_packages_shared
+  package_apps_api -->|"DATABASE_URL"| service_postgres
+  package_apps_api -->|"REDIS_URL"| service_redis
+  package_apps_web --> package_packages_ui
+```
+
+- **Pacotes, serviços e bancos numa imagem só:** qual pacote do workspace depende de qual,
+  os serviços do Compose e os bancos que cada um usa, os serviços construídos a partir de
+  um pacote, e o `depends_on`.
+- **Só o que o repositório declara.** Uma seta vem de um manifesto, de uma variável que
+  aponta para uma porta publicada, de um driver de banco ou config de ORM, ou de um contexto
+  de build. Uma ligação que poderia significar duas coisas fica de fora, em vez de ser
+  adivinhada.
+- **Seguro para commitar.** As variáveis aparecem pelo nome, nunca pelo valor, e a saída é
+  determinística, então o diagrama só muda quando o projeto muda.
+- **No relatório também.** O `repolens report` inclui o diagrama na seção de arquitetura.
+
+```sh
+repolens graph                        # código Mermaid
+repolens graph --markdown >> README.md   # num bloco de código Markdown
+repolens graph -o architecture.mmd    # para um arquivo
+repolens graph --json                 # nós e arestas, para outras ferramentas
+```
+
+Detalhes em [docs/pt-BR/cli.md](docs/pt-BR/cli.md#repolens-graph).
 
 ## `repolens setup`
 
@@ -399,7 +452,6 @@ um monorepo.
 
 **Mais adiante**
 - Uma API de plugins para detectors de terceiros (`@repolens/detector-*`)
-- Grafos de arquitetura e de dependências
 - Extensões para editores
 
 Nada desta lista existe ainda. Acompanhe no [quadro do roadmap](https://github.com/users/Douglas-Strey/projects/1),

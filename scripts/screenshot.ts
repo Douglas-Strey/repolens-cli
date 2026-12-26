@@ -214,6 +214,7 @@ try {
   for (const [name, argv] of [
     ['scan', []],
     ['doctor', ['doctor']],
+    ['graph', ['graph']],
     ['mcp', ['mcp']],
     ['setup', ['setup', '--dry-run']],
   ] as const) {

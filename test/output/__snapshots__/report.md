@@ -30,6 +30,24 @@ _Suggested by RepoLens from the files in the repository; nothing was run._
 
 Monorepo with 4 workspace packages, managed with pnpm workspaces (`pnpm-workspace.yaml`) and Turborepo (`turbo.json`). Workspace patterns: `apps/*`, `packages/*`.
 
+```mermaid
+flowchart LR
+  subgraph workspace["Workspace packages"]
+    package_apps_api["@acme/api<br/>Fastify"]
+    package_apps_web["@acme/web<br/>Nuxt, Vue"]
+    package_packages_ui["@acme/ui<br/>Vue"]
+    package_services_billing["github.com/acme/billing<br/>net/http"]
+  end
+  subgraph compose["Docker Compose"]
+    service_minio[("minio")]
+    service_postgres[("postgres<br/>PostgreSQL")]
+    service_redis[("redis")]
+  end
+  package_apps_api -->|"DATABASE_URL"| service_postgres
+  package_apps_api -->|"REDIS_URL"| service_redis
+  package_apps_web -->|"API_URL"| package_apps_api
+```
+
 ### Workspace packages
 
 | Package | Path | Frameworks | Version |

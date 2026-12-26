@@ -44,6 +44,7 @@ RepoLens does that pass for you, reading only the files in the repository.
 ```sh
 npx @douglas-strey/repolens          # overview of the current directory
 npx @douglas-strey/repolens doctor   # setup problems, with suggested fixes
+npx @douglas-strey/repolens graph    # diagram of the packages and services (Mermaid)
 npx @douglas-strey/repolens setup    # set up a fresh clone: env file, services, dependencies
 npx @douglas-strey/repolens ../other-repo --json
 ```
@@ -156,6 +157,57 @@ up the day the fix ships:
   versions, nothing else.
 
 Details in [docs/diagnostics.md](docs/diagnostics.md#runtime_vulnerable).
+
+## `repolens graph`
+
+How do the packages depend on each other, and which one talks to which database? `graph`
+draws it as a [Mermaid](https://mermaid.js.org) flowchart, which GitHub, GitLab and VS Code
+render right inside a Markdown file:
+
+<p align="center">
+  <img src="assets/demo-graph.svg" alt="repolens graph output: a Mermaid flowchart with the workspace packages and their frameworks, the Docker Compose services, and arrows for package dependencies and for the DATABASE_URL and REDIS_URL variables that connect the API to Postgres and Redis" width="760">
+</p>
+
+On GitHub, that output becomes:
+
+```mermaid
+flowchart LR
+  subgraph workspace["Workspace packages"]
+    package_apps_api["@acme/api<br/>Fastify"]
+    package_apps_web["@acme/web<br/>Nuxt, Vue"]
+    package_packages_shared["@acme/shared"]
+    package_packages_ui["@acme/ui<br/>Vue"]
+  end
+  package_services_billing["github.com/acme/billing<br/>net/http"]
+  subgraph compose["Docker Compose"]
+    service_minio[("minio")]
+    service_postgres[("postgres<br/>PostgreSQL")]
+    service_redis[("redis")]
+  end
+  package_apps_api --> package_packages_shared
+  package_apps_api -->|"DATABASE_URL"| service_postgres
+  package_apps_api -->|"REDIS_URL"| service_redis
+  package_apps_web --> package_packages_ui
+```
+
+- **Packages, services and databases in one picture:** which workspace package depends on
+  which, the Compose services and databases each one uses, the services built from a
+  package, and `depends_on`.
+- **Only what the repository declares.** An arrow comes from a manifest, a variable that
+  points at a published port, a database driver or ORM config, or a build context. A link
+  that could mean two things is left out rather than guessed.
+- **Safe to commit.** Variables appear by name, never by value, and the output is
+  deterministic, so the diagram only changes when the project does.
+- **In the report too.** `repolens report` includes the diagram in its Architecture section.
+
+```sh
+repolens graph                        # Mermaid source
+repolens graph --markdown >> README.md   # in a Markdown code block
+repolens graph -o architecture.mmd    # to a file
+repolens graph --json                 # nodes and edges, for other tools
+```
+
+Details in [docs/cli.md](docs/cli.md#repolens-graph).
 
 ## `repolens setup`
 
@@ -382,7 +434,6 @@ per-finding ignores and a monorepo root's config.
 
 **Later**
 - A plugin API for third-party detectors (`@repolens/detector-*`)
-- Architecture and dependency graphs
 - Editor extensions
 
 Nothing on this list exists yet. Follow it on the [roadmap board](https://github.com/users/Douglas-Strey/projects/1),

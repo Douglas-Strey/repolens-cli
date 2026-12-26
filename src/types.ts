@@ -312,6 +312,12 @@ export interface EnvVariable {
   documentedIn: string[]
   /** Up to 5 files where the variable is referenced. */
   usedIn: string[]
+  /**
+   * Every package directory whose code reads the variable ("." = root), from
+   * all files rather than the first five. Tests and Compose files don't count.
+   * Absent when there is none.
+   */
+  packages?: string[]
   /** Every reference in code supplies a default (`?? 'x'`, `|| 3000`, a schema default), so it is optional. */
   fallback: boolean
   /** Only referenced from tests (test files or test directories), not application code. */
@@ -399,6 +405,12 @@ export interface Database {
   kind: DatabaseKind
   /** How it was found. */
   sources: Array<'dependency' | 'docker' | 'env' | 'config'>
+  /**
+   * Package directories that use it ("." = root): they declare a driver as a
+   * runtime dependency, hold its ORM or database config, or read a variable
+   * whose URL points at it. Absent when no package could be tied to it.
+   */
+  packages?: string[]
   confidence: Confidence
   evidence: string[]
 }
@@ -650,6 +662,77 @@ export interface ScanResult extends Sections {
   tool: { name: 'repolens'; version: string }
   doctor: DoctorResult
   meta: ScanMeta
+}
+
+// ---------------------------------------------------------------------------
+// Architecture graph
+// ---------------------------------------------------------------------------
+
+/** A package of the repository, a Compose service, or a database no Compose service provides. */
+export type GraphNode = PackageNode | ServiceNode | DatabaseNode
+
+export interface PackageNode {
+  /** "package:" and the directory, e.g. "package:apps/web" ("package:." = root). */
+  id: string
+  kind: 'package'
+  name: string
+  path: string
+  /** Declared by the workspace (as opposed to the root, or a package outside the workspace). */
+  workspace: boolean
+  /** Framework names, e.g. ["Nuxt", "Vue"]. */
+  frameworks: string[]
+}
+
+export interface ServiceNode {
+  /**
+   * "service:", the project's Compose file (the including one, for an included
+   * service) and the service name, e.g. "service:compose.yaml:db".
+   */
+  id: string
+  kind: 'service'
+  name: string
+  /** Directory of the Compose project it runs in ("." = root). */
+  project: string
+  source: string
+  serviceKind: ServiceKind
+  technology?: { id: string; name: string }
+  image?: string
+}
+
+export interface DatabaseNode {
+  /** "database:" and the database id, e.g. "database:postgresql". */
+  id: string
+  kind: 'database'
+  name: string
+}
+
+/**
+ * - "depends-on": a package lists another package of the repository as a dependency.
+ * - "uses": a package connects to a service, a database or another package.
+ * - "built-from": a Compose service is built from a package.
+ * - "starts-after": a Compose service lists another one in `depends_on`.
+ */
+export type GraphEdgeKind = 'depends-on' | 'uses' | 'built-from' | 'starts-after'
+
+export interface GraphEdge {
+  /** Node id. */
+  from: string
+  /** Node id. */
+  to: string
+  kind: GraphEdgeKind
+  /** For "depends-on": how it is declared. */
+  dependency?: DependencyKind
+  /** For "uses": names of the environment variables that point at the target. */
+  variables?: string[]
+}
+
+/** How the packages and services of a repository fit together (`repolens graph --json`). */
+export interface ProjectGraph {
+  schemaVersion: typeof SCHEMA_VERSION
+  /** Packages, then services, then databases; each sorted. */
+  nodes: GraphNode[]
+  /** Sorted by the order of `from`, then of `to`. */
+  edges: GraphEdge[]
 }
 
 // ---------------------------------------------------------------------------
