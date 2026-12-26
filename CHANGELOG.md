@@ -7,6 +7,8 @@ All notable changes to RepoLens are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-26
+
 ### Added
 
 - Plugins: JSON files that teach RepoLens to recognize more frameworks, tools, Docker
@@ -25,6 +27,14 @@ All notable changes to RepoLens are documented here. The format follows
 - JSON: `environment.variables[].packages` and `databases.databases[].packages` list the
   packages that read a variable or use a database.
 - Programmatic API: `buildGraph()` and `renderMermaid()`.
+
+### Changed
+
+- `RUNTIME_VULNERABLE` knows the security releases of November and December 2026 (table
+  updated 2026-12-26): Node.js 22.24.0, 24.24.0 and 26.15.1, PHP 8.2.37, 8.3.38, 8.4.29,
+  8.5.14 and 8.6.1, and Go 1.26.12 and 1.27.5. The PHP releases and Node.js 26.15.1 (remote
+  code execution through `JSON.parse()`) fix flaws rated critical, so an older exact pin is
+  now an error and `repolens doctor` exits with 1.
 
 ## [0.5.0] - 2026-10-22
 

@@ -6,11 +6,18 @@
  *
  * Only what the announcements state is recorded: the fixed version of each
  * release line, the date, a link and, when the project rates it, the highest
- * severity fixed for that line. CVE ids are listed when the announcement
- * names them for every line of the release.
+ * severity fixed for that line. CVE ids are listed when the project names
+ * them for every line of the release.
  *
- * Updating: add new releases at the end of a runtime's list, move
- * SECURITY_DATA_DATE, and run the tests (they check the table's shape).
+ * Updating, before every RepoLens release: add new releases at the end of a
+ * runtime's list, move SECURITY_DATA_DATE, and run the tests (they check the
+ * table's shape). Sources:
+ * - Node.js: https://nodejs.org/en/blog/vulnerability. Read the posts, not only
+ *   the `security` flag of dist/index.json, which misses fixes announced after
+ *   the release (26.15.1).
+ * - PHP: https://www.php.net/archive, with the severity per line from
+ *   https://github.com/php/php-src/security/advisories.
+ * - Go: https://go.dev/doc/devel/release, releases with "security fixes".
  */
 
 export type AdvisorySeverity = 'critical' | 'high' | 'medium' | 'low'
@@ -26,7 +33,10 @@ export interface SecurityRelease {
   /** Release date, YYYY-MM-DD. */
   date: string
   fixes: readonly SecurityFix[]
-  /** CVE ids fixed on every line of the release, when the announcement names them. */
+  /**
+   * CVE ids fixed on every line of the release, when the project names them.
+   * Only the critical ones when a release fixes a long list.
+   */
   cves?: readonly string[]
   /** The announcement. */
   url: string
@@ -35,7 +45,7 @@ export interface SecurityRelease {
 export type VulnerabilityRuntime = 'node' | 'go' | 'php'
 
 /** Date the table was last checked against the announcements. */
-export const SECURITY_DATA_DATE = '2026-10-22'
+export const SECURITY_DATA_DATE = '2026-12-26'
 
 const fix = (version: string, severity?: AdvisorySeverity): SecurityFix =>
   severity ? { version, severity } : { version }
@@ -110,6 +120,23 @@ export const SECURITY_RELEASES: Readonly<Record<VulnerabilityRuntime, readonly S
       fixes: all('high', '22.23.4', '24.22.1', '26.12.1'),
       url: `${NODE_BLOG}/october-2026-security-releases`,
     },
+    {
+      date: '2026-11-11',
+      fixes: all('high', '22.23.5', '24.22.3', '26.13.1'),
+      url: `${NODE_BLOG}/november-2026-security-releases`,
+    },
+    {
+      date: '2026-12-07',
+      fixes: all('high', '22.24.0', '24.24.0', '26.15.0'),
+      url: `${NODE_BLOG}/december-2026-security-releases`,
+    },
+    // A regular release whose security impact was announced later; only the 26.x line was affected.
+    {
+      date: '2026-12-17',
+      fixes: all('critical', '26.15.1'),
+      cves: ['CVE-2026-143945'],
+      url: `${NODE_BLOG}/december-2026-json-parse-vulnerability`,
+    },
   ],
   php: [
     { date: '2024-04-11', fixes: all(undefined, '8.1.28', '8.2.18', '8.3.6'), url: PHP_2024 },
@@ -139,6 +166,18 @@ export const SECURITY_RELEASES: Readonly<Record<VulnerabilityRuntime, readonly S
       date: '2026-10-21',
       fixes: all('critical', '8.2.35', '8.3.36', '8.4.27', '8.5.12'),
       cves: ['CVE-2026-109618', 'CVE-2026-109619'],
+      url: PHP_2026,
+    },
+    {
+      date: '2026-11-19',
+      fixes: all('critical', '8.2.36', '8.3.37', '8.4.28', '8.5.13'),
+      cves: ['CVE-2026-115560', 'CVE-2026-126714', 'CVE-2026-129289', 'CVE-2026-129496'],
+      url: PHP_2026,
+    },
+    {
+      date: '2026-12-17',
+      fixes: all('critical', '8.2.37', '8.3.38', '8.4.29', '8.5.14', '8.6.1'),
+      cves: ['CVE-2026-128988', 'CVE-2026-150630', 'CVE-2026-150691', 'CVE-2026-151070', 'CVE-2026-151113'],
       url: PHP_2026,
     },
   ],
@@ -171,5 +210,7 @@ export const SECURITY_RELEASES: Readonly<Record<VulnerabilityRuntime, readonly S
     { date: '2026-08-13', fixes: all(undefined, '1.25.13', '1.26.6'), url: GO_RELEASES },
     { date: '2026-10-08', fixes: all(undefined, '1.26.9', '1.27.2'), url: GO_RELEASES },
     { date: '2026-10-19', fixes: all(undefined, '1.26.10', '1.27.3'), url: GO_RELEASES },
+    { date: '2026-11-10', fixes: all(undefined, '1.26.11', '1.27.4'), url: GO_RELEASES },
+    { date: '2026-12-08', fixes: all(undefined, '1.26.12', '1.27.5'), url: GO_RELEASES },
   ],
 }

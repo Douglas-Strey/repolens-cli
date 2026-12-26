@@ -92,10 +92,13 @@ As linhas de debug vão para o stderr, então ficam separadas da saída de `--js
 
 ## Publicando versões
 
-1. Atualize o `CHANGELOG.md` (mova os itens de "Unreleased" para uma nova seção de versão).
-2. Suba a versão: `npm version <patch|minor|major> --no-git-tag-version` e depois faça o
+1. Atualize o `src/doctor/rules/security-releases.ts` com os anúncios de cada projeto (o
+   cabeçalho do arquivo lista as fontes). A análise é offline, então uma release leva o que
+   a tabela sabe.
+2. Atualize o `CHANGELOG.md` (mova os itens de "Unreleased" para uma nova seção de versão).
+3. Suba a versão: `npm version <patch|minor|major> --no-git-tag-version` e depois faça o
    commit.
-3. Crie a tag e faça o push: `git tag v1.2.3 && git push origin main --tags`.
+4. Crie a tag e faça o push: `git tag v1.2.3 && git push origin main --tags`.
 
 O [workflow de release](../../.github/workflows/release.yml) roda a suíte completa de
 verificações e publica no npm com **trusted publishing** (OIDC, com provenance). Nenhum token

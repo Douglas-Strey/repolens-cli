@@ -90,9 +90,11 @@ Debug lines go to stderr, so they stay separate from `--json` output.
 
 ## Releasing
 
-1. Update `CHANGELOG.md` (move items from "Unreleased" into a new version section).
-2. Bump the version: `npm version <patch|minor|major> --no-git-tag-version`, then commit.
-3. Tag and push: `git tag v1.2.3 && git push origin main --tags`.
+1. Bring `src/doctor/rules/security-releases.ts` up to date with the announcements (its
+   header lists the sources). The scan is offline, so a release ships what the table knows.
+2. Update `CHANGELOG.md` (move items from "Unreleased" into a new version section).
+3. Bump the version: `npm version <patch|minor|major> --no-git-tag-version`, then commit.
+4. Tag and push: `git tag v1.2.3 && git push origin main --tags`.
 
 The [release workflow](../.github/workflows/release.yml) runs the full check suite and
 publishes to npm with **trusted publishing** (OIDC, with provenance). There is no npm

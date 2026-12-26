@@ -253,7 +253,7 @@ deep. Env files ignored by Git are read too.
   table of security releases since 2024 that ships with it, taken from each project's own
   announcements: the Node.js security release posts, php.net news and the Go release
   history. The scan stays offline, and the table is as current as your RepoLens version
-  (last updated 2026-10-22). One diagnostic per runtime version names the files, how many
+  (last updated 2026-12-26). One diagnostic per runtime version names the files, how many
   security releases the pin misses, the highest severity the project gave them (Go doesn't
   rate its fixes) and the latest fixed version.
 - **Not counted:** partial pins, which follow their line's latest patch (`php:8.3-fpm`,
@@ -267,7 +267,7 @@ deep. Env files ignored by Git are read too.
 - **How to fix:** upgrade to the latest release of the line (the hint names it and links
   the announcement), or pin the line instead of a patch (`php:8.3-fpm`) when images are
   rebuilt regularly.
-- **Example:** `PHP 8.3.10 (pinned in Dockerfile) misses 10 security releases, rated up to critical; the latest is 8.3.36 (2026-10-21)`
+- **Example:** `PHP 8.3.10 (pinned in Dockerfile) misses 12 security releases, rated up to critical; the latest is 8.3.38 (2026-12-17)`
 
 ### `DEPENDENCY_VULNERABLE`
 
