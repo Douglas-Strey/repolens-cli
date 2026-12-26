@@ -450,9 +450,7 @@ export function skipTypeArguments(code: string, at: number): number {
 }
 
 export type ReceiverToken =
-  | { kind: 'name'; name: string; start: number }
-  | { kind: 'call'; close: number }
-  | { kind: 'none' }
+  { kind: 'name'; name: string; start: number } | { kind: 'call'; close: number } | { kind: 'none' }
 
 /**
  * The expression a method is called on, read backwards from the "." at `dot`:
