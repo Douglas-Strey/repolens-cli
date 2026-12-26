@@ -208,6 +208,37 @@ try {
     await fs.mkdir(path.dirname(path.join(shop, file)), { recursive: true })
     await fs.writeFile(path.join(shop, file), text)
   }
+  // A project that uses its company's own framework, linter and images, described by a plugin.
+  const plugins = path.join(workDir, 'storefront')
+  const pluginFiles: Record<string, unknown> = {
+    'package.json': {
+      name: 'storefront',
+      dependencies: { '@acme/web': '^3.1.0' },
+      devDependencies: { '@acme/check': '^1.4.0' },
+    },
+    'repolens.config.json': { plugins: ['tools/repolens-plugin.json'] },
+    'tools/repolens-plugin.json': {
+      name: 'acme',
+      frameworks: [{ id: 'acme-web', name: 'Acme Web', category: 'fullstack', dependencies: ['@acme/web'] }],
+      tools: [{ id: 'acme-check', name: 'Acme Check', kind: 'linter', dependencies: ['@acme/check'] }],
+      images: [
+        { id: 'postgresql', images: ['registry.acme.dev/platform/pg'] },
+        { id: 'acme-queue', name: 'Acme Queue', kind: 'queue', images: ['acme/queue'] },
+      ],
+    },
+    // JSON is YAML too.
+    'compose.yaml': {
+      services: { db: { image: 'registry.acme.dev/platform/pg:17' }, jobs: { image: 'acme/queue:2' } },
+    },
+  }
+  for (const [file, content] of Object.entries(pluginFiles)) {
+    await fs.mkdir(path.dirname(path.join(plugins, file)), { recursive: true })
+    await fs.writeFile(path.join(plugins, file), JSON.stringify(content, null, 2))
+  }
+  const withPlugin = await capture([], plugins)
+  await fs.writeFile(path.join(ROOT, 'assets', 'demo-plugins.svg'), toSvg('repolens', withPlugin))
+  console.log(`wrote assets/demo-plugins.svg (${withPlugin.split('\n').length} lines)`)
+
   const vulnerabilities = await capture(['doctor'], shop)
   await fs.writeFile(path.join(ROOT, 'assets', 'demo-vulnerabilities.svg'), toSvg('repolens doctor', vulnerabilities))
   console.log(`wrote assets/demo-vulnerabilities.svg (${vulnerabilities.split('\n').length} lines)`)

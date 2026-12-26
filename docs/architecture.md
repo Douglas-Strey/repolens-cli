@@ -53,6 +53,11 @@ off security checks). The result is `ctx.options.config`: the walker uses `ignor
 `environment.provided` variables. The CLI adds the user config and `--config` files, and
 applies `doctor.failOn` and the output preferences itself.
 
+[Plugins](plugins.md) are data files a configuration names. `src/config/plugins.ts` checks
+each one field by field, and `src/detectors/plugins.ts` decides what it may add to the
+built-in tables (never replacing an entry). Detectors read the result from
+`ctx.options.plugins`.
+
 ### Project context (`src/core/context.ts`)
 
 Every detector receives a `ProjectContext`:
@@ -172,10 +177,10 @@ a fake `SetupHost`. `src/cli/setup.ts` prints the plan, checks it, asks, and run
 
 ## Design decisions
 
-- **No plugin loader in v1.** The detector interface is small and stable enough for
-  external detectors later (`@repolens/detector-*`), but loading third-party code into a
-  tool whose main promise is "safe on untrusted repos" deserves its own design.
-  Contributions to the built-in detectors are the path for now.
+- **Plugins are data, not code.** Loading third-party code into a tool whose main promise
+  is "safe on untrusted repos" would need a trust model and would freeze the detector
+  interface. Most additions are table entries anyway, so a [plugin](plugins.md) is a JSON
+  file with entries. Routes, sections and checks are contributions to the built-in code.
 - **No AST parser.** Route and environment-variable extraction use conservative patterns
   plus explicit confidence levels. A full TypeScript/Go parser would multiply install
   size and scan time for a modest gain in recall. False positives are treated as worse than

@@ -58,6 +58,11 @@ resultado é `ctx.options.config`: o walker usa `ignore` e `maxFiles`, `runDocto
 A CLI adiciona a configuração do usuário e os arquivos de `--config`, e ela mesma aplica
 `doctor.failOn` e as preferências de saída.
 
+[Plugins](plugins.md) são arquivos de dados indicados por uma configuração. O
+`src/config/plugins.ts` confere cada um campo a campo, e o `src/detectors/plugins.ts` decide
+o que ele pode acrescentar às tabelas embutidas (nunca substituindo uma entrada). Os
+detectores leem o resultado em `ctx.options.plugins`.
+
 ### Contexto do projeto (`src/core/context.ts`)
 
 Todo detector recebe um `ProjectContext`:
@@ -186,11 +191,11 @@ e os inicia sem shell; os testes o substituem por um `SetupHost` falso. O
 
 ## Decisões de design
 
-- **Sem carregador de plugins na v1.** A interface de detector é pequena e estável o bastante
-  para detectores externos no futuro (`@repolens/detector-*`), mas carregar código de
-  terceiros em uma ferramenta cuja principal promessa é ser "segura em repositórios não
-  confiáveis" merece um design próprio. Por enquanto, o caminho é contribuir com os
-  detectores embutidos.
+- **Plugins são dados, não código.** Carregar código de terceiros em uma ferramenta cuja
+  principal promessa é ser "segura em repositórios não confiáveis" exigiria um modelo de
+  confiança e congelaria a interface de detector. A maioria das adições já é uma entrada de
+  tabela, então um [plugin](plugins.md) é um arquivo JSON com entradas. Rotas, seções e
+  verificações são contribuições para o código embutido.
 - **Sem parser de AST.** A extração de rotas e de variáveis de ambiente usa padrões
   conservadores e níveis de confiança explícitos. Um parser completo de TypeScript/Go
   multiplicaria o tamanho da instalação e o tempo de análise por um ganho modesto de recall.

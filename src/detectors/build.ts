@@ -1,9 +1,11 @@
 import type { Detector, ToolKind } from '../types.ts'
 import type { Invocation } from './knowledge/commands.ts'
 import type { ProjectLayout } from './knowledge/layout.ts'
+import { pythonFacts } from './knowledge/python.ts'
 import {
   detectTools,
   JS_EXTENSIONS,
+  pluginTools,
   type ScriptMatcher,
   sortTools,
   type ToolSpec,
@@ -191,8 +193,9 @@ export const buildDetector: Detector<'build'> = {
   id: 'build',
   title: 'Build tools',
   async run(ctx) {
-    const facts = await ctx.use(toolFacts)
-    const tools = detectTools(BUILD_TOOLS, { ...facts, configOnlyPackages: configOnlyPackages(facts.layout) })
+    const [facts, python] = await Promise.all([ctx.use(toolFacts), ctx.use(pythonFacts)])
+    const specs = [...BUILD_TOOLS, ...pluginTools(ctx.options.plugins, BUILD_KIND_ORDER)]
+    const tools = detectTools(specs, { ...facts, python, configOnlyPackages: configOnlyPackages(facts.layout) })
     return { tools: sortTools(tools, BUILD_KIND_ORDER) }
   },
 }

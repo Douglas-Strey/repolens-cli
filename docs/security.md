@@ -109,6 +109,9 @@ limits what it can do:
   config or a file you pass with `--config` can.
 - Its `ignore` patterns leave paths out of the analysis, but don't change what RepoLens
   considers ignored by Git: a local `.env` it lists is still reported if Git would commit it.
+- Its [plugins](plugins.md) are JSON files inside the repository, read with the same
+  protections and never executed. They only add names to recognize: they can't replace a
+  built-in detection or touch the checks, and together they can add at most 200 file patterns.
 - It can't set terminal preferences, and its `maxFiles` is capped at 1,000,000.
 - The file is read like any other project file: inside the root, at most 256 KiB, no
   symlinks leading out, no FIFOs. A file RepoLens can't use is ignored with a warning.
@@ -116,7 +119,8 @@ limits what it can do:
   turned off"), and `--json` lists it under `meta.config`. Use `--no-config` to see an
   untrusted repository without its own settings.
 
-Warnings about configuration name settings and check codes, never the values in the file.
+Warnings about configuration name settings, check codes and plugins (path, name and ids),
+never other values in the file.
 
 ### 6. Writing files is just as careful
 

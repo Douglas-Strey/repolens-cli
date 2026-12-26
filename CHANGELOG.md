@@ -9,6 +9,12 @@ All notable changes to RepoLens are documented here. The format follows
 
 ### Added
 
+- Plugins: JSON files that teach RepoLens to recognize more frameworks, tools, Docker
+  images and config files, named under `plugins` in a configuration file. They are data:
+  nothing in them runs. They only add, so they can't replace a built-in detection or hide a
+  finding. `repolens config` lists the ones that apply, and `--json` has them under
+  `meta.config.plugins`. See [docs/plugins.md](docs/plugins.md).
+  ([#16](https://github.com/Douglas-Strey/repolens-cli/issues/16))
 - `repolens graph`: a Mermaid flowchart of how the project fits together. It shows the
   packages and how they depend on each other, the Docker Compose services and databases
   they use (with the variable that points there), the services built from a package and

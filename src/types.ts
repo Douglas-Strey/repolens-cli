@@ -755,6 +755,8 @@ export interface RepoLensConfig {
   ignore?: string[]
   /** Stop indexing after this many files (1 to 1,000,000). --max-files takes precedence. */
   maxFiles?: number
+  /** Plugin files (JSON) to apply, relative to the configuration file. */
+  plugins?: string[]
   doctor?: {
     /** Default for --fail-on. */
     failOn?: FailOn
@@ -808,8 +810,10 @@ export interface LoadedConfig {
   label: string
   /** The valid settings. Invalid ones were dropped with a warning. */
   config: RepoLensConfig
-  /** Problems found in the file (kind "config"). */
+  /** Problems found in the file and its plugins (kind "config"). */
   warnings: ScanWarning[]
+  /** The plugins the file names, read and validated. Absent when there are none. */
+  plugins?: Plugin[]
   /**
    * Set for the repository root's file when a subdirectory is scanned: the
    * scanned directory's path from the root (posix, e.g. "apps/web"). The
@@ -823,15 +827,87 @@ export interface EffectiveConfig {
   /** Files that applied, lowest precedence first. Empty when none did. */
   sources: ConfigSource[]
   /**
-   * The merged settings that took effect (`output` excluded): later files
-   * override earlier ones, `ignore` and `environment.provided` accumulate.
+   * The merged settings that took effect (`output` and `plugins` excluded):
+   * later files override earlier ones, `ignore` and `environment.provided` accumulate.
    */
-  settings: Omit<RepoLensConfig, 'output'>
+  settings: Omit<RepoLensConfig, 'output' | 'plugins'>
+  /** Plugins that applied. Absent when none did. `file` is set for the repository's own. */
+  plugins?: Array<{ name: string; file?: string }>
   /**
    * `ignore` patterns of the repository root's file when a subdirectory is
    * scanned: relative to the root, matched against `prefix` + "/" + each path.
    */
   rootIgnore?: { prefix: string; patterns: string[] }
+}
+
+// ---------------------------------------------------------------------------
+// Plugins
+// ---------------------------------------------------------------------------
+
+/** A framework a plugin adds (see `Framework`). */
+export interface PluginFramework {
+  id: string
+  name: string
+  category: Framework['category']
+  /** Whose packages `dependencies` names. Default "node". */
+  ecosystem?: Framework['ecosystem']
+  /** npm packages or Go modules; any of them identifies the framework. */
+  dependencies?: string[]
+  /** Config files, relative to a package directory: "acme.config.{js,ts}". */
+  configs?: string[]
+}
+
+/** ORMs are detected from their own table, which plugins can't extend. */
+export type PluginToolKind = Exclude<ToolKind, 'orm'>
+
+/** A test runner, linter, build tool, … a plugin adds (see `Tool`). */
+export interface PluginTool {
+  id: string
+  name: string
+  kind: PluginToolKind
+  /** npm packages or Go modules. */
+  dependencies?: string[]
+  pythonPackages?: string[]
+  configs?: string[]
+  /** Top-level package.json keys that configure the tool. */
+  packageJsonFields?: string[]
+}
+
+/** Docker images that run a technology. */
+export interface PluginImage {
+  /** A built-in technology ("postgresql", "redis", …), or a new one with its `name` and `kind`. */
+  id: string
+  name?: string
+  kind?: ServiceKind
+  /** Image names without a tag. A name without "/" matches the last part of any image. */
+  images: string[]
+}
+
+/** Config files to list, with what they are. */
+export interface PluginConfigFile {
+  pattern: string
+  category: ConfigCategory
+  description: string
+}
+
+/** A validated plugin file: data that adds to what RepoLens recognizes. Nothing in it runs. */
+export interface Plugin {
+  name: string
+  /** Its path relative to the scanned directory, for a repository's own plugin. */
+  file?: string
+  frameworks: PluginFramework[]
+  tools: PluginTool[]
+  images: PluginImage[]
+  configFiles: PluginConfigFile[]
+}
+
+/** The definitions of every plugin of a scan, without those that clash with built-in ones. */
+export interface PluginDefinitions {
+  readonly frameworks: readonly PluginFramework[]
+  readonly tools: readonly PluginTool[]
+  /** Technology by image repository. */
+  readonly images: ReadonlyMap<string, { id: string; name: string; kind: ServiceKind }>
+  readonly configFiles: readonly PluginConfigFile[]
 }
 
 // ---------------------------------------------------------------------------
@@ -884,6 +960,8 @@ export interface ResolvedScanOptions {
   online: boolean
   /** The merged configuration (empty until the context is created). */
   config: EffectiveConfig
+  /** What plugins add to the built-in tables (nothing until the context is created). */
+  plugins: PluginDefinitions
 }
 
 /** Read-only view of the files RepoLens indexed. All paths are relative, posix-style. */

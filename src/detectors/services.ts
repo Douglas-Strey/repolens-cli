@@ -8,7 +8,7 @@ import {
   serviceProject,
 } from '../facts/compose.ts'
 import { cleanEchoedText, type Dockerfiles, dockerfiles, redactInterpolation } from '../facts/docker.ts'
-import type { Detector, Dockerfile, PortMapping, Service, ServiceKind } from '../types.ts'
+import type { Detector, Dockerfile, PluginDefinitions, PortMapping, Service, ServiceKind } from '../types.ts'
 import { compareText } from '../utils/compare.ts'
 import { dirOf } from '../utils/paths.ts'
 import { redactCommand, sanitizeUrl } from '../utils/redact.ts'
@@ -232,8 +232,11 @@ function readBuild(value: unknown): { context?: string; dockerfile?: string } {
 }
 
 /** Recognized technology and kind of a service: known image first, then "app" for locally built services. */
-export function classifyService(service: Pick<Service, 'image' | 'build'>): Pick<Service, 'technology' | 'kind'> {
-  const technology = service.image ? recognizeImage(service.image) : undefined
+export function classifyService(
+  service: Pick<Service, 'image' | 'build'>,
+  added?: PluginDefinitions['images'],
+): Pick<Service, 'technology' | 'kind'> {
+  const technology = service.image ? recognizeImage(service.image, added) : undefined
   if (technology) return { technology: { id: technology.id, name: technology.name }, kind: technology.kind }
   const kind: ServiceKind = service.build !== undefined ? 'app' : 'other'
   return { kind }
@@ -242,8 +245,8 @@ export function classifyService(service: Pick<Service, 'image' | 'build'>): Pick
 type ServiceFields = Omit<Service, 'kind' | 'technology'>
 
 /** Build a Service with a canonical key order so JSON output stays stable. */
-function makeService(fields: ServiceFields): Service {
-  const { technology, kind } = classifyService(fields)
+function makeService(fields: ServiceFields, added?: PluginDefinitions['images']): Service {
+  const { technology, kind } = classifyService(fields, added)
   return {
     name: fields.name,
     source: fields.source,
@@ -394,9 +397,11 @@ export const servicesDetector: Detector<'services'> = {
     const declared = compose.services.map((service) =>
       parseComposeService(service.name, service.definition, service.file, service.includedFrom),
     )
+    const merged = mergeServices(declared)
+    const { images } = ctx.options.plugins
     return {
       composeFiles: compose.files.map((file) => file.path),
-      services: mergeServices(declared),
+      services: images.size === 0 ? merged : merged.map((service) => makeService(service, images)),
       dockerfiles: listDockerfiles(found),
     }
   },

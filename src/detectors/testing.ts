@@ -10,6 +10,7 @@ import { configEvidence, type Signal } from './knowledge/signals.ts'
 import {
   detectTools,
   JS_EXTENSIONS,
+  pluginTools,
   type ScriptMatcher,
   sortTools,
   type ToolSpec,
@@ -262,7 +263,11 @@ export const testingDetector: Detector<'testing'> = {
       ),
       pytest: await pytestSignals(ctx),
     }
-    const tools = detectTools(TEST_TOOLS, { ...facts, python }, extra)
+    const tools = detectTools(
+      [...TEST_TOOLS, ...pluginTools(ctx.options.plugins, TESTING_KIND_ORDER)],
+      { ...facts, python },
+      extra,
+    )
     return { tools: sortTools(tools, TESTING_KIND_ORDER), testFiles: countTestFiles(ctx.files.files) }
   },
 }

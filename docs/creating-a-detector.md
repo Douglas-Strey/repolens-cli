@@ -10,6 +10,9 @@ Most contributions fall into one of three sizes. Start with the smallest one tha
 | catch another setup problem | add a doctor rule ([2](#2-add-a-doctor-rule)) |
 | understand a new kind of file or produce a new section | write a detector ([3](#3-write-a-detector)) |
 
+Only your team uses it? A [plugin](plugins.md) adds frameworks, tools, images and config
+files from a JSON file, without changing RepoLens.
+
 Whatever you change, the [ground rules](../CONTRIBUTING.md#ground-rules) apply: read
 files only through `ctx`, never execute anything, never output secret values, and
 report honest confidence.

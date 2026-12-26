@@ -1,6 +1,7 @@
 import { PROJECT_CONFIG_FILE } from '../config/load.ts'
+import { plural } from '../output/shared/text.ts'
 import type { Style } from '../output/style.ts'
-import type { EffectiveConfig } from '../types.ts'
+import type { EffectiveConfig, Plugin } from '../types.ts'
 import { cleanUntrusted } from '../utils/text.ts'
 import type { CliConfig } from './main.ts'
 
@@ -37,6 +38,25 @@ const KIND_LABEL: Record<ConfigFileInfo['kind'], string> = {
   file: '--config',
 }
 
+const PLUGIN_LISTS = {
+  frameworks: ['framework', 'frameworks'],
+  tools: ['tool', 'tools'],
+  images: ['image technology', 'image technologies'],
+  configFiles: ['config file', 'config files'],
+} as const
+
+/** A plugin and how many definitions of each kind it has. */
+function pluginInfo(plugin: Plugin) {
+  return {
+    name: plugin.name,
+    ...(plugin.file ? { file: cleanUntrusted(plugin.file, { oneLine: true }) } : {}),
+    frameworks: plugin.frameworks.length,
+    tools: plugin.tools.length,
+    images: plugin.images.length,
+    configFiles: plugin.configFiles.length,
+  }
+}
+
 /** Settings as indented JSON, cleaned: a project's file is untrusted and could hold terminal escapes. */
 function settingsLines(settings: EffectiveConfig['settings']): string[] {
   return JSON.stringify(settings, null, 2)
@@ -51,7 +71,7 @@ function settingsLines(settings: EffectiveConfig['settings']): string[] {
 export function renderConfigInfo(
   config: CliConfig,
   effective: EffectiveConfig,
-  options: { json: boolean; noConfig: boolean; typedConfig?: string; style: Style },
+  options: { json: boolean; noConfig: boolean; typedConfig?: string; plugins: readonly Plugin[]; style: Style },
 ): string {
   const files = options.noConfig ? [] : configFiles(config, options.typedConfig)
   const output = config.user?.config.output ?? {}
@@ -60,6 +80,7 @@ export function renderConfigInfo(
       files,
       settings: effective.settings,
       ...(effective.rootIgnore ? { rootIgnore: effective.rootIgnore } : {}),
+      ...(options.plugins.length > 0 ? { plugins: options.plugins.map(pluginInfo) } : {}),
       output,
     }
     return `${JSON.stringify(document, null, 2)}\n`
@@ -92,6 +113,19 @@ export function renderConfigInfo(
     const { prefix, patterns } = effective.rootIgnore
     lines.push('', `${s.bold('Ignore patterns from the repository root')} ${s.dim(`(matched as ${prefix}/<path>)`)}`)
     for (const pattern of patterns) lines.push(`  ${cleanUntrusted(pattern, { oneLine: true })}`)
+  }
+  if (options.plugins.length > 0) {
+    lines.push(
+      '',
+      `${s.bold('Plugins')} ${s.dim('(data that adds to what RepoLens recognizes; nothing in them runs)')}`,
+    )
+    for (const { name, file, ...counts } of options.plugins.map(pluginInfo)) {
+      const adds = Object.entries(PLUGIN_LISTS).flatMap(([key, [one, many]]) => {
+        const count = counts[key as keyof typeof counts]
+        return count > 0 ? [plural(count, one, many)] : []
+      })
+      lines.push(`  ${name}  ${s.dim([file, adds.join(', ') || 'no definitions'].filter(Boolean).join(' · '))}`)
+    }
   }
   if (Object.keys(output).length > 0) {
     lines.push('', s.bold('Output'))

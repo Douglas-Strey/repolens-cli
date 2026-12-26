@@ -4,8 +4,9 @@ import { RepoLensError } from '../core/errors.ts'
 import { type ReadFailure, readRegularFile, readTextWithin } from '../core/fs.ts'
 import { isRecord, parseJson, parseJsonc } from '../core/parse.ts'
 import { repositoryRoot } from '../facts/git.ts'
-import type { ConfigSource, LoadedConfig } from '../types.ts'
-import { isWithin, toPosix } from '../utils/paths.ts'
+import type { ConfigSource, LoadedConfig, Plugin, ScanWarning } from '../types.ts'
+import { isWithin, normalizeRelative, toPosix } from '../utils/paths.ts'
+import { validatePlugin } from './plugins.ts'
 import { validateConfig } from './validate.ts'
 
 /** The project configuration file, looked up in the scanned directory and the repository root. */
@@ -34,6 +35,58 @@ function unusable(source: ConfigSource, label: string, message: string, detail?:
   }
 }
 
+/** An absolute path says where things are on a machine, so messages only show its last part. */
+function withoutDirectory(name: string): string {
+  return path.isAbsolute(name) ? path.basename(name) : name
+}
+
+interface PluginFile {
+  read: Awaited<ReturnType<typeof readRegularFile>>
+  /** How messages name the file: never an absolute path. */
+  label: string
+  /** Its path from the scanned directory, for a repository's own plugin. */
+  file?: string
+}
+
+/**
+ * Read the plugin files a configuration names. A plugin RepoLens can't use is
+ * left out with a warning, like any other invalid setting.
+ */
+async function withPlugins(loaded: LoadedConfig, open: (name: string) => Promise<PluginFile>): Promise<LoadedConfig> {
+  const plugins: Plugin[] = []
+  const warnings: ScanWarning[] = []
+  for (const name of loaded.config.plugins ?? []) {
+    const { read, label, file } = await open(name)
+    const warn = (message: string, detail?: string) =>
+      warnings.push({ kind: 'config', ...(file ? { file } : {}), message, ...(detail ? { detail } : {}) })
+    if (!read.ok) {
+      const reason =
+        read.reason === 'missing'
+          ? "doesn't exist"
+          : read.reason === 'outside-root'
+            ? 'is outside the directory of that configuration'
+            : REASONS[read.reason]
+      warn(`The plugin ${label} of ${loaded.label} ${reason}; it was ignored`)
+      continue
+    }
+    let raw: unknown
+    try {
+      raw = parseJsonc(read.text)
+    } catch (error) {
+      warn(`Couldn't parse the plugin ${label}; it was ignored`, (error as Error).message)
+      continue
+    }
+    const result = validatePlugin(raw, label, file)
+    warnings.push(...result.warnings)
+    if (result.plugin) plugins.push(result.plugin)
+  }
+  return {
+    ...loaded,
+    warnings: [...loaded.warnings, ...warnings],
+    ...(plugins.length > 0 ? { plugins } : {}),
+  }
+}
+
 async function packageJsonConfig(root: string): Promise<{ found: false } | { found: true; value: unknown }> {
   const read = await readTextWithin(root, 'package.json', MAX_PACKAGE_JSON_BYTES)
   if (!read.ok) return { found: false }
@@ -56,6 +109,14 @@ async function packageJsonConfig(root: string): Promise<{ found: false } | { fou
 async function loadConfigIn(root: string, shown: (name: string) => string): Promise<LoadedConfig | null> {
   const file = shown(PROJECT_CONFIG_FILE)
   const source: ConfigSource = { kind: 'project', file }
+  // The repository may not be trusted: its plugins must be inside it, like every file it can make RepoLens read.
+  const openPlugin = async (name: string): Promise<PluginFile> => {
+    const relative = normalizeRelative(name)
+    const read = await readTextWithin(root, name, MAX_CONFIG_BYTES)
+    return relative === null
+      ? { read, label: withoutDirectory(name) }
+      : { read, label: shown(relative), file: shown(relative) }
+  }
   const label = file
   const read = await readTextWithin(root, PROJECT_CONFIG_FILE, MAX_CONFIG_BYTES)
   if (read.ok) {
@@ -73,18 +134,19 @@ async function loadConfigIn(root: string, shown: (name: string) => string): Prom
         message: `The "repolens" key in ${shown('package.json')} was ignored: ${label} takes precedence`,
       })
     }
-    return loaded
+    return withPlugins(loaded, openPlugin)
   }
   if (read.reason !== 'missing') {
     return unusable(source, label, `${label} ${REASONS[read.reason]}; it was ignored`)
   }
   const fromPackage = await packageJsonConfig(root)
   if (!fromPackage.found) return null
-  return validateConfig(
+  const loaded = validateConfig(
     fromPackage.value,
     { kind: 'project', file: shown('package.json') },
     `the "repolens" key of ${shown('package.json')}`,
   )
+  return withPlugins(loaded, openPlugin)
 }
 
 /**
@@ -163,7 +225,17 @@ export async function loadConfigFile(
   } catch (error) {
     throw new RepoLensError('INVALID_CONFIG', `Couldn't parse config file ${shown}: ${(error as Error).message}`)
   }
-  return validateConfig(raw, source, label)
+  return withPlugins(validateConfig(raw, source, label), async (name) => {
+    const target = path.resolve(path.dirname(file), name)
+    const shownName = withoutDirectory(name)
+    try {
+      return { read: await readRegularFile(await fs.realpath(target), MAX_CONFIG_BYTES), label: shownName }
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code
+      const reason = code === 'ENOENT' || code === 'ENOTDIR' ? 'missing' : 'unreadable'
+      return { read: { ok: false, reason }, label: shownName }
+    }
+  })
 }
 
 type Env = Readonly<Record<string, string | undefined>>

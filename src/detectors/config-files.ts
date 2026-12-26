@@ -373,6 +373,7 @@ export const configFilesDetector: Detector<'configFiles'> = {
   id: 'configFiles',
   title: 'Configuration files',
   async run(ctx) {
-    return collectConfigFiles(await ctx.use(projectLayout))
+    // After the built-in entries: the first match wins.
+    return collectConfigFiles(await ctx.use(projectLayout), [...CONFIG_FILES, ...ctx.options.plugins.configFiles])
   },
 }

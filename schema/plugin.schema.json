@@ -1,0 +1,262 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://unpkg.com/@douglas-strey/repolens/schema/plugin.schema.json",
+  "title": "RepoLens plugin",
+  "description": "Technologies for RepoLens to recognize, as data: nothing in a plugin runs. See https://github.com/Douglas-Strey/repolens-cli/blob/main/docs/plugins.md",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name"],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "description": "Name of the plugin, shown when it applies."
+    },
+    "frameworks": {
+      "description": "Frameworks to detect.",
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "category"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
+            "description": "Stable id. Can't be a built-in one."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "category": {
+            "enum": ["frontend", "backend", "fullstack", "mobile", "desktop", "static-site", "library"]
+          },
+          "ecosystem": {
+            "description": "Whose packages \"dependencies\" names. Default: node.",
+            "enum": ["node", "go"]
+          },
+          "dependencies": {
+            "description": "npm packages or Go modules; any of them identifies the framework.",
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "pattern": "^@?[A-Za-z0-9][A-Za-z0-9._~/-]{0,213}$"
+            }
+          },
+          "configs": {
+            "description": "Config files, relative to a package directory. The file name may use *, ? and {a,b}.",
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        },
+        "anyOf": [
+          {
+            "required": ["dependencies"]
+          },
+          {
+            "required": ["configs"]
+          }
+        ]
+      }
+    },
+    "tools": {
+      "description": "Test runners, linters, build tools and similar.",
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "kind"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
+            "description": "Stable id. Can't be a built-in one."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "kind": {
+            "enum": [
+              "build",
+              "bundler",
+              "compiler",
+              "task-runner",
+              "test",
+              "e2e",
+              "linter",
+              "formatter",
+              "typechecker",
+              "git-hooks",
+              "other"
+            ]
+          },
+          "dependencies": {
+            "description": "npm packages or Go modules.",
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "pattern": "^@?[A-Za-z0-9][A-Za-z0-9._~/-]{0,213}$"
+            }
+          },
+          "pythonPackages": {
+            "description": "Python distributions.",
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "pattern": "^@?[A-Za-z0-9][A-Za-z0-9._~/-]{0,213}$"
+            }
+          },
+          "configs": {
+            "description": "Config files, relative to a package directory. The file name may use *, ? and {a,b}.",
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          "packageJsonFields": {
+            "description": "Top-level package.json keys that configure the tool.",
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9@][A-Za-z0-9@/._-]{0,99}$"
+            }
+          }
+        },
+        "anyOf": [
+          {
+            "required": ["dependencies"]
+          },
+          {
+            "required": ["pythonPackages"]
+          },
+          {
+            "required": ["configs"]
+          },
+          {
+            "required": ["packageJsonFields"]
+          }
+        ]
+      }
+    },
+    "images": {
+      "description": "Docker images that run a technology.",
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "images"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
+            "description": "A built-in technology (postgresql, redis, …), or a new one with its name and kind."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "Required for a new technology."
+          },
+          "kind": {
+            "description": "Required for a new technology.",
+            "enum": [
+              "database",
+              "cache",
+              "queue",
+              "storage",
+              "search",
+              "mail",
+              "proxy",
+              "observability",
+              "app",
+              "other"
+            ]
+          },
+          "images": {
+            "description": "Image names without a tag. A name without \"/\" matches the last part of any image.",
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9._-]*(:\\d{1,5}(?=\\/))?(\\/[a-z0-9][a-z0-9._-]*)*$"
+            }
+          }
+        }
+      }
+    },
+    "configFiles": {
+      "description": "Config files to list, with what they are.",
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["pattern", "category", "description"],
+        "properties": {
+          "pattern": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Relative to a package directory. The file name may use *, ? and {a,b}."
+          },
+          "category": {
+            "enum": [
+              "package",
+              "workspace",
+              "runtime",
+              "typescript",
+              "framework",
+              "build",
+              "test",
+              "lint",
+              "format",
+              "docker",
+              "ci",
+              "environment",
+              "git",
+              "editor",
+              "deploy",
+              "database",
+              "other"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        }
+      }
+    }
+  }
+}

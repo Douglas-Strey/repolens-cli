@@ -7,6 +7,7 @@ import { resolveConfig } from '../config/resolve.ts'
 import { filterByConfidence } from '../core/confidence.ts'
 import { RepoLensError } from '../core/errors.ts'
 import { scan } from '../core/scan.ts'
+import { resolvePlugins } from '../detectors/plugins.ts'
 import { doctorRules } from '../doctor/rules/index.ts'
 import { gitExcludesFile } from '../facts/git-ignore.ts'
 import { createMcpServer, serveLines } from '../mcp/protocol.ts'
@@ -552,11 +553,13 @@ export async function main(argv: readonly string[], io: CliIO): Promise<number> 
 
     if (args.command === 'config') {
       const resolved = resolveConfig(config.layers, doctorRules)
-      printConfigWarnings(resolved.warnings, io, err)
+      const plugins = resolvePlugins(config.layers.flatMap((layer) => layer.plugins ?? []))
+      printConfigWarnings([...resolved.warnings, ...plugins.warnings], io, err)
       io.stdout.write(
         renderConfigInfo(config, resolved.config, {
           json: args.json,
           noConfig: args.noConfig,
+          plugins: plugins.applied,
           style: out,
           ...(args.config !== undefined ? { typedConfig: args.config } : {}),
         }),

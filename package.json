@@ -36,7 +36,8 @@
       "default": "./dist/index.js"
     },
     "./package.json": "./package.json",
-    "./schema/config.schema.json": "./schema/config.schema.json"
+    "./schema/config.schema.json": "./schema/config.schema.json",
+    "./schema/plugin.schema.json": "./schema/plugin.schema.json"
   },
   "sideEffects": false,
   "files": [

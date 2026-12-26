@@ -517,7 +517,7 @@ describe('config.schema.json', () => {
     const schemaPath = path.join(import.meta.dirname, '../../schema/config.schema.json')
     const schema = JSON.parse(await fs.readFile(schemaPath, 'utf8'))
     const keys = (node: { properties?: Record<string, unknown> }) => Object.keys(node.properties ?? {}).sort()
-    expect(keys(schema)).toEqual(['$schema', 'doctor', 'environment', 'ignore', 'maxFiles', 'output'])
+    expect(keys(schema)).toEqual(['$schema', 'doctor', 'environment', 'ignore', 'maxFiles', 'output', 'plugins'])
     expect(keys(schema.properties.doctor)).toEqual(['failOn', 'ignore', 'rules'])
     expect(Object.keys(schema.properties.doctor.properties.ignore.items.properties).sort()).toEqual([
       'code',
@@ -538,6 +538,7 @@ describe('config.schema.json', () => {
       $schema: schema.$id,
       ignore: ['a/'],
       maxFiles: schema.properties.maxFiles.maximum,
+      plugins: ['tools/acme.json'],
       doctor: {
         failOn: 'never',
         rules: { ENV_UNUSED: 'off' },
