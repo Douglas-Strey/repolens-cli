@@ -59,9 +59,9 @@ A `main` é a única branch permanente, e toda mudança chega a ela por um pull 
    `feat/sveltekit-routes`, `fix/compose-ports`, `docs/setup-guide`.
 2. Abra um pull request para a `main`. O título dele vira o assunto do commit, então
    escreva-o do mesmo jeito (veja abaixo).
-3. O CI precisa passar: lint e typecheck, os testes no Linux, macOS e Windows com Node.js
-   22, 24 e 26, e o smoke test do pacote. Para quem contribui pela primeira vez, um
-   mantenedor aprova a execução do CI antes.
+3. O CI precisa passar: lint e typecheck, os testes no Linux e no Windows com Node.js 22, 24
+   e 26 e no macOS com Node.js 24, e o smoke test do pacote. Para quem contribui pela
+   primeira vez, um mantenedor aprova a execução do CI antes.
 4. Resolva as conversas da revisão. O pull request é mergeado com squash em um único commit
    na `main`, e a branch é apagada.
 
@@ -73,7 +73,8 @@ e atualiza o tap do Homebrew (veja [docs/pt-BR/development.md](docs/pt-BR/develo
   inline, e mudanças na saída precisam de snapshots atualizados (`pnpm vitest run -u`, depois
   revise o diff).
 - Rode `pnpm check` (lint + typecheck + testes) antes de dar push. O CI roda lint e
-  typecheck no Linux e os testes no Linux, macOS e Windows com Node.js 22, 24 e 26.
+  typecheck no Linux e os testes no Linux, macOS e Windows com Node.js 22, 24 e 26. Nos
+  pull requests, o macOS roda só o Node.js 24; as outras versões rodam depois do merge.
 - Atualize a documentação quando o comportamento mudar: `docs/json-schema.md` para a saída
   JSON, `docs/diagnostics.md` para as verificações do doctor e a tabela de tecnologias
   suportadas no README para novos detectors.

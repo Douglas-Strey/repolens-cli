@@ -58,9 +58,9 @@ merged, however useful they are otherwise.
    `fix/compose-ports`, `docs/setup-guide`.
 2. Open a pull request against `main`. Its title becomes the commit subject, so write it
    the same way (see below).
-3. CI must pass: lint and typecheck, the tests on Linux, macOS and Windows with Node.js 22,
-   24 and 26, and the package smoke test. For a first-time contributor, a maintainer
-   approves the CI run first.
+3. CI must pass: lint and typecheck, the tests on Linux and Windows with Node.js 22, 24 and
+   26 and on macOS with Node.js 24, and the package smoke test. For a first-time
+   contributor, a maintainer approves the CI run first.
 4. Resolve review conversations. The pull request is squash-merged into one commit on
    `main`, and the branch is deleted.
 
@@ -71,7 +71,8 @@ and updates the Homebrew tap (see [docs/development.md](docs/development.md)).
 - Add tests. Detection logic needs a fixture or an inline test project, and output changes
   need updated snapshots (`pnpm vitest run -u`, then review the diff).
 - Run `pnpm check` (lint + typecheck + tests) before pushing. CI runs lint and typecheck
-  on Linux and the tests on Linux, macOS and Windows with Node.js 22, 24 and 26.
+  on Linux and the tests on Linux, macOS and Windows with Node.js 22, 24 and 26. On pull
+  requests, macOS runs only Node.js 24; the other versions run after the merge.
 - Update the docs when behavior changes: `docs/json-schema.md` for JSON output,
   `docs/diagnostics.md` for doctor checks, and the supported-technologies table in the
   README for new detectors.
