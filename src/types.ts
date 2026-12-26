@@ -344,16 +344,7 @@ export interface PortMapping {
 }
 
 export type ServiceKind =
-  | 'database'
-  | 'cache'
-  | 'queue'
-  | 'storage'
-  | 'search'
-  | 'mail'
-  | 'proxy'
-  | 'observability'
-  | 'app'
-  | 'other'
+  'database' | 'cache' | 'queue' | 'storage' | 'search' | 'mail' | 'proxy' | 'observability' | 'app' | 'other'
 
 export interface Service {
   name: string
@@ -399,14 +390,7 @@ export interface ServicesSection {
 }
 
 export type DatabaseKind =
-  | 'relational'
-  | 'document'
-  | 'key-value'
-  | 'search'
-  | 'wide-column'
-  | 'graph'
-  | 'time-series'
-  | 'other'
+  'relational' | 'document' | 'key-value' | 'search' | 'wide-column' | 'graph' | 'time-series' | 'other'
 
 export interface Database {
   /** "postgresql" | "mysql" | "mariadb" | "sqlite" | "mongodb" | "redis" | "cockroachdb" | … */
@@ -450,16 +434,7 @@ export interface RoutesSection {
 }
 
 export type CiTask =
-  | 'lint'
-  | 'format'
-  | 'typecheck'
-  | 'test'
-  | 'e2e'
-  | 'build'
-  | 'deploy'
-  | 'release'
-  | 'security'
-  | 'docs'
+  'lint' | 'format' | 'typecheck' | 'test' | 'e2e' | 'build' | 'deploy' | 'release' | 'security' | 'docs'
 
 export interface CiJob {
   id: string
