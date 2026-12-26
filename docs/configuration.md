@@ -100,6 +100,16 @@ here is still reported by `ENV_FILE_NOT_IGNORED` if Git would commit it.
 Stop indexing after this many files, from 1 to 1,000,000 (default 100,000). `--max-files`
 takes precedence.
 
+### `plugins`
+
+[Plugin files](plugins.md) that teach RepoLens to recognize more frameworks, tools, Docker
+images and config files. They are JSON, and nothing in them runs. Paths are relative to the
+configuration file; a project config can only name files inside the project.
+
+```json
+{ "plugins": ["tools/repolens-plugin.json"] }
+```
+
 ### `doctor.failOn`
 
 The default for `--fail-on`: `error` (the default), `warning`, `info` or `never`. The
@@ -194,7 +204,7 @@ From lowest to highest:
 
 A file passed with `--config` takes the place of both 2 and 3. Later sources override
 single values (`maxFiles`, `doctor.failOn`, each `doctor.rules` entry). Lists (`ignore`,
-`doctor.ignore`, `environment.provided`) accumulate.
+`doctor.ignore`, `environment.provided`, `plugins`) accumulate.
 
 ## Monorepos
 

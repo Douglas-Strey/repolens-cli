@@ -10,6 +10,9 @@ A maioria das contribuições cai em um de três tamanhos. Comece pelo menor que
 | identifique outro problema de configuração do ambiente | adicione uma regra do doctor ([2](#2-adicione-uma-regra-do-doctor)) |
 | entenda um novo tipo de arquivo ou produza uma nova seção | escreva um detector ([3](#3-escreva-um-detector)) |
 
+Só a sua equipe usa? Um [plugin](plugins.md) acrescenta frameworks, ferramentas, imagens e
+arquivos de configuração a partir de um arquivo JSON, sem mudar o RepoLens.
+
 Seja qual for a mudança, as [regras básicas](../../CONTRIBUTING.pt-BR.md#regras-básicas)
 valem: leia arquivos só através do `ctx`, nunca execute nada, nunca exiba valores de
 segredos e reporte a confiança com honestidade.

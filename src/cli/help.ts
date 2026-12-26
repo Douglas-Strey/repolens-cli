@@ -171,7 +171,8 @@ settings in effect after merging them:
   2. the project's repolens.config.json ${s.dim('(or the "repolens" key of package.json)')},
      or the file given with --config
 
-Later files take precedence, and command-line options override them all.
+Later files take precedence, and command-line options override them all. It
+also lists the plugins those files name and what each one adds.
 
 ${s.bold('Options')}
       --json             Print the files and settings as JSON

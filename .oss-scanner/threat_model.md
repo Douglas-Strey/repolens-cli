@@ -23,7 +23,8 @@ enclosing `.git` metadata. That includes file contents, file and directory names
 (newlines, control characters, shell metacharacters, leading dashes), symlinks and
 hard links, FIFOs and other special files, `.gitignore` rules, `.git/HEAD`, `.git/config`,
 `packed-refs`, the binary `.git/index`, a `.git` *file* pointing elsewhere, the project's
-`repolens.config.json` (or the `"repolens"` key of `package.json`), and sizes and nesting
+`repolens.config.json` (or the `"repolens"` key of `package.json`) and the plugin files it
+names, and sizes and nesting
 designed to exhaust resources.
 
 **Trusted:** the person running RepoLens and everything they control: command-line
@@ -136,6 +137,7 @@ victim runs RepoLens on it.
 | Terminal-safe text | `src/utils/text.ts` (`cleanUntrusted`) |
 | Shell quoting of suggestions | `src/utils/commands.ts`, `src/output/commands.ts` |
 | Project config limits | `src/config/` |
+| Plugin limits (data only, adds only) | `src/config/plugins.ts`, `src/detectors/plugins.ts` |
 | Writing output files | `src/cli/main.ts` (`writeFileSafely`, `assertStaysInside`) |
 | Setup plan, program lookup, execution | `src/setup/plan.ts`, `src/setup/host.ts`, `src/cli/setup.ts` |
 | Release and publishing | `.github/workflows/release.yml`, `scripts/lib/homebrew.ts` |

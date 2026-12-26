@@ -143,10 +143,17 @@ export function imageRepository(image: string): string {
   return segments.join('/')
 }
 
-/** Recognize well-known images (databases, caches, queues, proxies, …). Returns undefined for anything else. */
-export function recognizeImage(image: string): ImageTechnology | undefined {
+/**
+ * Recognize well-known images (databases, caches, queues, proxies, …), then
+ * the ones plugins added. Returns undefined for anything else.
+ */
+export function recognizeImage(
+  image: string,
+  added?: ReadonlyMap<string, ImageTechnology>,
+): ImageTechnology | undefined {
   const repository = imageRepository(image)
   if (repository === '') return undefined
-  const rule = BY_IMAGE.get(repository) ?? BY_IMAGE.get(repository.slice(repository.lastIndexOf('/') + 1))
+  const last = repository.slice(repository.lastIndexOf('/') + 1)
+  const rule = BY_IMAGE.get(repository) ?? BY_IMAGE.get(last) ?? added?.get(repository) ?? added?.get(last)
   return rule ? { id: rule.id, name: rule.name, kind: rule.kind } : undefined
 }

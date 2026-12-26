@@ -422,7 +422,14 @@ export const frameworksDetector: Detector<'frameworks'> = {
   title: 'Frameworks',
   async run(ctx) {
     const [deps, layout] = await Promise.all([ctx.use(dependencies), ctx.use(projectLayout)])
-    const found = detectFrameworks(deps, layout)
+    const added = ctx.options.plugins.frameworks.map(
+      (spec): FrameworkSpec => ({
+        ...spec,
+        ecosystem: spec.ecosystem ?? 'node',
+        dependencies: spec.dependencies ?? [],
+      }),
+    )
+    const found = detectFrameworks(deps, layout, [...FRAMEWORKS, ...added])
     found.push(...(await detectNetHttp(ctx, deps)))
     return sortFrameworks(found)
   },

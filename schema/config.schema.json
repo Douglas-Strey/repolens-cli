@@ -27,6 +27,18 @@
       "minimum": 1,
       "maximum": 1000000
     },
+    "plugins": {
+      "description": "Plugin files (JSON) that teach RepoLens to recognize more technologies, relative to this file. A project's own config file can only name files inside the project. See https://github.com/Douglas-Strey/repolens-cli/blob/main/docs/plugins.md",
+      "type": "array",
+      "maxItems": 20,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "maxLength": 500,
+        "pattern": "\\.json$"
+      },
+      "examples": [["tools/repolens-plugin.json"]]
+    },
     "doctor": {
       "type": "object",
       "additionalProperties": false,

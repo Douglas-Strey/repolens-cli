@@ -70,8 +70,6 @@ with detection (package manager, runtime, frameworks) and add routes after.
 
 ## Later
 
-- **Plugin API** ([#16](https://github.com/Douglas-Strey/repolens-cli/issues/16)) for third-party detectors (`@repolens/detector-*`). Needs a stable
-  detector interface and a trust model: plugins run code, scans never do.
 - **Editor extensions** ([#18](https://github.com/Douglas-Strey/repolens-cli/issues/18)) built on `repolens --json`.
 - **Translated CLI output ([#19](https://github.com/Douglas-Strey/repolens-cli/issues/19)).** The docs are in English and Portuguese; the CLI only speaks
   English. Needs a message catalog; diagnostic codes and JSON output stay the same.

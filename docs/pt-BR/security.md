@@ -118,6 +118,10 @@ executa, e limita o que ele pode fazer:
 - Os padrões de `ignore` dele deixam caminhos de fora da análise, mas não mudam o que o
   RepoLens considera ignorado pelo Git: um `.env` local listado ali continua sendo
   reportado se o Git fosse commitá-lo.
+- Os [plugins](plugins.md) dele são arquivos JSON dentro do repositório, lidos com as mesmas
+  proteções e nunca executados. Eles só acrescentam nomes a reconhecer: não substituem uma
+  detecção embutida nem mexem nas verificações, e juntos somam no máximo 200 padrões de
+  arquivo.
 - Ele não pode definir preferências de terminal, e o `maxFiles` dele é limitado a
   1.000.000.
 - O arquivo é lido como qualquer outro arquivo do projeto: dentro da raiz, no máximo
@@ -127,8 +131,8 @@ executa, e limita o que ele pode fazer:
   turned off"), e `--json` o lista em `meta.config`. Use `--no-config` para ver um
   repositório não confiável sem as configurações dele.
 
-Os avisos sobre configuração citam nomes de opções e códigos de verificações, nunca os
-valores que estão no arquivo.
+Os avisos sobre configuração citam nomes de opções, códigos de verificações e plugins
+(caminho, nome e ids), nunca outros valores que estão no arquivo.
 
 ### 6. A escrita de arquivos tem o mesmo cuidado
 

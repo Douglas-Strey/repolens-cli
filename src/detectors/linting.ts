@@ -4,6 +4,7 @@ import {
   type ConfigPattern,
   detectTools,
   JS_EXTENSIONS,
+  pluginTools,
   sortTools,
   type ToolSpec,
   toolFacts,
@@ -189,6 +190,7 @@ export const lintingDetector: Detector<'linting'> = {
   title: 'Linting and formatting',
   async run(ctx) {
     const [facts, python] = await Promise.all([ctx.use(toolFacts), ctx.use(pythonFacts)])
-    return { tools: sortTools(detectTools(LINT_TOOLS, { ...facts, python }), LINTING_KIND_ORDER) }
+    const specs = [...LINT_TOOLS, ...pluginTools(ctx.options.plugins, LINTING_KIND_ORDER)]
+    return { tools: sortTools(detectTools(specs, { ...facts, python }), LINTING_KIND_ORDER) }
   },
 }

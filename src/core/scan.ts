@@ -3,6 +3,7 @@ import path from 'node:path'
 import { loadProjectConfigs } from '../config/load.ts'
 import { NO_CONFIG, resolveConfig } from '../config/resolve.ts'
 import { type DetectorRegistry, detectors } from '../detectors/index.ts'
+import { NO_PLUGINS, resolvePlugins } from '../detectors/plugins.ts'
 import { runDoctor } from '../doctor/index.ts'
 import { doctorRules } from '../doctor/rules/index.ts'
 import { outerIgnoreFiles } from '../facts/git-ignore.ts'
@@ -47,6 +48,7 @@ export function resolveOptions(options: ScanOptions = {}): ResolvedScanOptions {
     debug: options.debug ?? (() => {}),
     online: options.online === true,
     config: NO_CONFIG,
+    plugins: NO_PLUGINS,
   }
 }
 
@@ -77,8 +79,15 @@ async function resolveRoot(cwd: string): Promise<string> {
 export async function createContext(options: ScanOptions = {}): Promise<Context> {
   const resolved = resolveOptions(options)
   const root = await resolveRoot(resolved.cwd)
-  const { config, warnings } = resolveConfig(await configLayers(options.config, root), doctorRules)
-  resolved.config = config
+  const layers = await configLayers(options.config, root)
+  const { config, warnings } = resolveConfig(layers, doctorRules)
+  // Layers go from the user's own file to the repository's: on a clash, the user's plugin wins.
+  const plugins = resolvePlugins(layers.flatMap((layer) => layer.plugins ?? []))
+  resolved.plugins = plugins.definitions
+  resolved.config =
+    plugins.applied.length === 0
+      ? config
+      : { ...config, plugins: plugins.applied.map(({ name, file }) => ({ name, ...(file ? { file } : {}) })) }
   // An explicit maxFiles (--max-files) wins over the configuration's.
   if (options.maxFiles === undefined && config.settings.maxFiles !== undefined) {
     resolved.maxFiles = config.settings.maxFiles
@@ -96,7 +105,7 @@ export async function createContext(options: ScanOptions = {}): Promise<Context>
     `walk: ${walked.files.length} files, ${walked.directories.size} directories in ${Math.round(performance.now() - started)}ms`,
   )
   const ctx = new Context(root, resolved, createFileIndex(walked))
-  for (const warning of warnings) ctx.warn(warning)
+  for (const warning of [...warnings, ...plugins.warnings]) ctx.warn(warning)
   for (const warning of walked.warnings ?? []) ctx.warn(warning)
   if (walked.truncated) {
     ctx.warn({ kind: 'limit', message: `Stopped indexing after ${resolved.maxFiles} files; results may be incomplete` })

@@ -319,6 +319,35 @@ ignores them all. Configuration is plain JSON that RepoLens never executes, and 
 repository's own config can't turn off its security checks. See
 [docs/configuration.md](docs/configuration.md).
 
+### Plugins
+
+RepoLens doesn't know your company's framework, or that `registry.acme.dev/platform/pg` is
+PostgreSQL. Tell it in a JSON file, and name that file under `"plugins"` in the
+configuration:
+
+```json
+{
+  "name": "acme",
+  "frameworks": [
+    { "id": "acme-web", "name": "Acme Web", "category": "fullstack", "dependencies": ["@acme/web"] }
+  ],
+  "images": [{ "id": "postgresql", "images": ["registry.acme.dev/platform/pg"] }]
+}
+```
+
+<p align="center">
+  <img src="assets/demo-plugins.svg" alt="repolens output for a project with a plugin: Acme Web listed as a full-stack framework, a private image recognized as PostgreSQL, an Acme Queue service, Acme Check under linting, and the note that one plugin applied" width="760">
+</p>
+
+- **Data, never code.** Nothing in a plugin runs, so scanning a repository you don't trust
+  stays safe even when it brings its own.
+- **It only adds.** A plugin can't replace a built-in detection or hide a problem `doctor`
+  finds, and the output says when one applied.
+- **Frameworks, tools, Docker images and config files**, with completion in your editor from
+  the JSON schema.
+
+How to write and share one: [docs/plugins.md](docs/plugins.md).
+
 ## JSON output
 
 ```sh
@@ -433,7 +462,6 @@ per-finding ignores and a monorepo root's config.
 - Submitting the formula to `homebrew-core` (so `brew install repolens` works without the tap)
 
 **Later**
-- A plugin API for third-party detectors (`@repolens/detector-*`)
 - Editor extensions
 
 Nothing on this list exists yet. Follow it on the [roadmap board](https://github.com/users/Douglas-Strey/projects/1),

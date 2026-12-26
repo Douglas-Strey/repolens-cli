@@ -697,6 +697,7 @@ export function configNote(result: ScanResult, verbose: boolean): string | null 
   if (settings.environment?.provided?.length) {
     effects.push(plural(settings.environment.provided.length, 'provided variable'))
   }
+  if (config.plugins?.length) effects.push(plural(config.plugins.length, 'plugin'))
   const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
   return `Configured by ${list}${effects.length > 0 ? `: ${effects.join(', ')}` : ''}.`
 }

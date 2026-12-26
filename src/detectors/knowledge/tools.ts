@@ -5,7 +5,7 @@
  * becomes a `Signal`, and the signals are merged into one `Tool`.
  */
 import { type DependencyIndex, type DependencyRef, dependencies } from '../../facts/dependencies.ts'
-import type { Analyzer, Confidence, Tool, ToolKind } from '../../types.ts'
+import type { Analyzer, Confidence, PluginDefinitions, Tool, ToolKind } from '../../types.ts'
 import { compareText } from '../../utils/compare.ts'
 import { dirOf, joinPath, normalizeRelative } from '../../utils/paths.ts'
 import { type Invocation, parseInvocations } from './commands.ts'
@@ -297,7 +297,7 @@ export function detectTools(
 ): Tool[] {
   const tools: Tool[] = []
   for (const spec of specs) {
-    const tool = detectTool(spec, facts, extra[spec.id] ?? [])
+    const tool = detectTool(spec, facts, Object.hasOwn(extra, spec.id) ? extra[spec.id] : [])
     if (tool) tools.push(tool)
   }
   return tools
@@ -323,4 +323,14 @@ export const toolFacts: Analyzer<ToolFacts> = {
     const [deps, layout] = await Promise.all([ctx.use(dependencies), ctx.use(projectLayout)])
     return { dependencies: deps, layout }
   },
+}
+
+/** The plugins' tools of the given kinds, as specs for `detectTools`. */
+export function pluginTools(definitions: PluginDefinitions, kinds: readonly string[]): ToolSpec[] {
+  return definitions.tools
+    .filter((tool) => kinds.includes(tool.kind))
+    .map(({ packageJsonFields, ...tool }) => ({
+      ...tool,
+      ...(packageJsonFields ? { packageJsonFields: packageJsonFields.map((key) => ({ key })) } : {}),
+    }))
 }

@@ -75,9 +75,6 @@ runtime, frameworks) e adicione as rotas depois.
 
 ## Mais adiante
 
-- **API de plugins** ([#16](https://github.com/Douglas-Strey/repolens-cli/issues/16)) para detectors de terceiros (`@repolens/detector-*`). Precisa de uma
-  interface de detector estável e de um modelo de confiança: plugins executam código, as
-  análises nunca executam.
 - **Extensões para editores** ([#18](https://github.com/Douglas-Strey/repolens-cli/issues/18)) construídas sobre o `repolens --json`.
 - **Saída da CLI traduzida ([#19](https://github.com/Douglas-Strey/repolens-cli/issues/19)).** A documentação está em inglês e português; a CLI só fala
   inglês. Precisa de um catálogo de mensagens; os códigos de diagnóstico e a saída JSON

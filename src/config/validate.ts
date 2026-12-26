@@ -17,7 +17,10 @@ import { cleanUntrusted } from '../utils/text.ts'
 export const MAX_CONFIG_FILES = 1_000_000
 /** Entries read from one list (`ignore`, `environment.provided`); the rest are dropped with a warning. */
 export const MAX_CONFIG_LIST = 1000
+/** Plugin files one configuration file may name. */
+export const MAX_CONFIG_PLUGINS = 20
 const MAX_PATTERN_LENGTH = 500
+const MAX_PLUGIN_PATH_LENGTH = 500
 /** Longest `doctor.ignore` subject: variable names, file paths, `8080/tcp`. */
 const MAX_SUBJECT_LENGTH = 300
 
@@ -31,7 +34,7 @@ const CODE = /^[A-Z][A-Z0-9_]{0,63}$/
 const VARIABLE_PATTERN = /^[A-Za-z0-9_*]{1,128}$/
 
 const KEYS: Record<string, readonly string[]> = {
-  '': ['$schema', 'ignore', 'maxFiles', 'doctor', 'environment', 'output'],
+  '': ['$schema', 'ignore', 'maxFiles', 'plugins', 'doctor', 'environment', 'output'],
   doctor: ['failOn', 'rules', 'ignore'],
   'doctor.ignore': ['code', 'subject', 'reason'],
   environment: ['provided'],
@@ -126,6 +129,19 @@ function ignorePatterns(v: Validator, value: unknown): string[] | undefined {
     budget -= cost
     return null
   })
+}
+
+function pluginPaths(v: Validator, value: unknown): string[] | undefined {
+  const paths = v.list(value, 'plugins', (file) => {
+    if (file.length > MAX_PLUGIN_PATH_LENGTH) return `paths are limited to ${MAX_PLUGIN_PATH_LENGTH} characters`
+    // Paths are named in warnings, which end up in the output.
+    if (cleanUntrusted(file, { oneLine: true }) !== file) return 'paths must be one line of printable text'
+    if (findCredentialPattern(file) !== null) return 'it looks like a credential'
+    return file.endsWith('.json') ? null : 'plugins are .json files, named by their path'
+  })
+  if (!paths || paths.length <= MAX_CONFIG_PLUGINS) return paths
+  v.warn(`"plugins" in ${v.label} names more than ${MAX_CONFIG_PLUGINS} files; the rest were ignored`)
+  return paths.slice(0, MAX_CONFIG_PLUGINS)
 }
 
 function doctorSettings(v: Validator, value: unknown): RepoLensConfig['doctor'] {
@@ -244,6 +260,8 @@ function outputSettings(v: Validator, value: unknown, source: ConfigSource): Rep
  * (unknown keys, wrong types, values out of range) is dropped with a
  * warning, so a file written for a newer RepoLens still works with this one.
  * `label` names the file in messages ("repolens.config.json", "your user config").
+ * Reads nothing: `plugins` stays a list of paths (loadConfigFile and
+ * loadProjectConfigs read the files).
  */
 export function validateConfig(raw: unknown, source: ConfigSource, label: string): LoadedConfig {
   const v = new Validator(source, label)
@@ -257,6 +275,8 @@ export function validateConfig(raw: unknown, source: ConfigSource, label: string
       if (typeof n === 'number' && Number.isSafeInteger(n) && n >= 1 && n <= MAX_CONFIG_FILES) config.maxFiles = n
       else v.invalid('maxFiles', `must be a whole number from 1 to ${MAX_CONFIG_FILES}`)
     }
+    const plugins = pluginPaths(v, top.plugins)
+    if (plugins) config.plugins = plugins
     if (top.doctor !== undefined) {
       const doctor = doctorSettings(v, top.doctor)
       if (doctor) config.doctor = doctor

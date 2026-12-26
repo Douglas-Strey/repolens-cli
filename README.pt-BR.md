@@ -327,6 +327,35 @@ configuração do usuário em `~/.config/repolens/config.json` (seus padrões em
 a configuração de um repositório não consegue desligar as verificações de segurança dele.
 Veja [docs/pt-BR/configuration.md](docs/pt-BR/configuration.md).
 
+### Plugins
+
+O RepoLens não conhece o framework da sua empresa, nem sabe que
+`registry.acme.dev/platform/pg` é PostgreSQL. Conte para ele num arquivo JSON e indique esse
+arquivo em `"plugins"`, na configuração:
+
+```json
+{
+  "name": "acme",
+  "frameworks": [
+    { "id": "acme-web", "name": "Acme Web", "category": "fullstack", "dependencies": ["@acme/web"] }
+  ],
+  "images": [{ "id": "postgresql", "images": ["registry.acme.dev/platform/pg"] }]
+}
+```
+
+<p align="center">
+  <img src="assets/demo-plugins.svg" alt="Saída do repolens para um projeto com um plugin: Acme Web listado como framework full-stack, uma imagem privada reconhecida como PostgreSQL, um serviço Acme Queue, Acme Check nos linters, e a nota de que um plugin foi aplicado" width="760">
+</p>
+
+- **Dados, nunca código.** Nada num plugin é executado, então analisar um repositório em que
+  você não confia continua seguro mesmo quando ele traz o próprio plugin.
+- **Só acrescenta.** Um plugin não substitui uma detecção embutida nem esconde um problema
+  que o `doctor` encontra, e a saída avisa quando um foi aplicado.
+- **Frameworks, ferramentas, imagens Docker e arquivos de configuração**, com autocompletar
+  no editor pelo JSON Schema.
+
+Como escrever e compartilhar um: [docs/pt-BR/plugins.md](docs/pt-BR/plugins.md).
+
 ## Saída JSON
 
 ```sh
@@ -451,7 +480,6 @@ um monorepo.
 - Enviar a fórmula para o `homebrew-core` (para que `brew install repolens` funcione sem o tap)
 
 **Mais adiante**
-- Uma API de plugins para detectors de terceiros (`@repolens/detector-*`)
 - Extensões para editores
 
 Nada desta lista existe ainda. Acompanhe no [quadro do roadmap](https://github.com/users/Douglas-Strey/projects/1),

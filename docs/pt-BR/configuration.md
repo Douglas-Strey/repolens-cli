@@ -103,6 +103,17 @@ commit.
 Para de indexar depois desta quantidade de arquivos, de 1 a 1.000.000 (padrão 100.000).
 `--max-files` tem precedência.
 
+### `plugins`
+
+[Arquivos de plugin](plugins.md) que ensinam o RepoLens a reconhecer mais frameworks,
+ferramentas, imagens Docker e arquivos de configuração. São JSON, e nada neles é executado.
+Os caminhos são relativos ao arquivo de configuração; a configuração de um projeto só pode
+indicar arquivos dentro do projeto.
+
+```json
+{ "plugins": ["tools/repolens-plugin.json"] }
+```
+
 ### `doctor.failOn`
 
 O valor padrão de `--fail-on`: `error` (o padrão), `warning`, `info` ou `never`. As opções
@@ -202,7 +213,7 @@ Da menor para a maior:
 
 Um arquivo passado com `--config` ocupa o lugar de 2 e 3. Fontes posteriores sobrescrevem
 valores únicos (`maxFiles`, `doctor.failOn`, cada entrada de `doctor.rules`). Listas
-(`ignore`, `doctor.ignore`, `environment.provided`) se acumulam.
+(`ignore`, `doctor.ignore`, `environment.provided`, `plugins`) se acumulam.
 
 ## Monorepos
 
