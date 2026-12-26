@@ -7,6 +7,7 @@ repolens [path] [options]          Scan a repository (default command)
 repolens scan [path] [options]     Same as above
 repolens doctor [path] [options]   Check for setup problems and inconsistencies
 repolens report [path] [options]   Generate a Markdown report
+repolens graph [path] [options]    Draw how packages and services fit together (Mermaid)
 repolens setup [path] [options]    Set up the project: env file, services, dependencies
 repolens agent [init] [path] [options]  Generate context for coding agents (experimental)
 repolens config [path] [options]   Show the configuration files and settings in effect
@@ -39,7 +40,7 @@ both at once. A mistyped command is caught rather than treated as a path:
 Options that only make sense for one command are rejected elsewhere (exit 2) instead of being
 silently ignored: `--fail-on`/`--strict` only apply to `doctor`, `--force` only to
 `agent init`, and `--quiet` can't be combined with `--verbose`. `report` always writes
-Markdown (use `repolens --json` for JSON), `doctor` prints its own view or `--json`, and
+Markdown (use `repolens --json` for JSON), `graph` prints Mermaid or `--json`, `doctor` prints its own view or `--json`, and
 `agent` prints Markdown.
 
 ## `repolens` / `repolens scan`
@@ -109,6 +110,47 @@ repolens report                     # print to stdout
 repolens report --output repolens.md
 repolens report --verbose           # include low-confidence findings
 ```
+
+## `repolens graph`
+
+Draws how the project fits together as a [Mermaid](https://mermaid.js.org) flowchart.
+GitHub, GitLab, VS Code and most documentation tools render Mermaid in a `mermaid` code
+block, which `--markdown` adds.
+
+```sh
+repolens graph                      # print to stdout
+repolens graph --markdown >> README.md
+repolens graph -o architecture.mmd
+repolens graph apps/web             # one directory
+repolens graph --json | jq '.edges[] | select(.kind == "uses")'
+```
+
+| Option | Description |
+| --- | --- |
+| `--markdown` | Wrap the diagram in a Markdown code block. |
+| `--json` | Print the nodes and edges as JSON (see [JSON output](json-schema.md#repolens-graph---json)). |
+| `-v, --verbose` | Include low-confidence findings. |
+
+Boxes are packages, with their frameworks. Cylinders are databases, caches, storage and
+search engines; other Compose services have rounded ends. A database outside the Docker
+Compose group is one the code uses and no Compose service provides.
+
+| Arrow | Drawn when |
+| --- | --- |
+| package → package | One lists the other as a dependency and gets the copy in the repository: `workspace:`, a `file:` path, or a range its version satisfies. Dashed for `dev`, `peer` and `optional`. |
+| package → service | The package reads a variable whose local URL points at a port the service publishes (the arrow names the variable), or uses a database that exactly one service runs. |
+| package → package, with a variable | The variable points at a port the other package's Dockerfile exposes. |
+| package → database | A driver, an ORM or database config, or a connection URL says so, and no single service matches. |
+| service → package (`built from`) | The service's build context or Dockerfile is in the package. |
+| service → service (`starts after`) | `depends_on`. |
+
+A link that could mean two things, such as a port two services publish, is left out. A
+service that several Compose files in a directory define (`compose.yaml` and
+`compose.prod.yaml`) appears once. Variables appear by name only.
+
+`repolens report` includes the diagram in its Architecture section, up to 60 nodes and 120
+arrows. Mermaid itself refuses more than 500 arrows or 50,000 characters unless the page
+raises its limits; `repolens graph` still prints larger graphs, with a warning on stderr.
 
 ## `repolens setup`
 
@@ -389,6 +431,8 @@ console.log(renderMarkdown(result))
 
 `scan()` returns the same object as `repolens --json --verbose`, including low-confidence findings.
 Use `filterByConfidence(result, 'medium')` for what the CLI shows by default.
+`buildGraph(result)` returns the graph of `repolens graph --json`, and `renderMermaid(graph)`
+draws it.
 
 `scan()` applies the scanned directory's own `repolens.config.json`. Pass `config: false` to
 ignore it, or choose the files yourself:

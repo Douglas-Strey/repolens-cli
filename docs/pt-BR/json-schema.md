@@ -189,6 +189,8 @@ mascarados, e `category` é um destes: `dev`, `start`, `build`, `test`, `lint`, 
   `index.html` de um projeto Vite ou Create React App, bibliotecas de schema como zod, Joi,
   envalid e t3-env, …). Comentários são ignorados.
 - `usedIn`: até cinco arquivos que referenciam a variável.
+- `packages` (opcional): todos os diretórios de pacote cujo código lê a variável, sem contar
+  testes e arquivos do Compose.
 - `fallback`: toda referência fornece um valor padrão (`process.env.PORT ?? 3000`, um
   default do schema), então a variável é opcional.
 - `testOnly`: só testes a referenciam (arquivos de teste, diretórios de teste, configs de
@@ -215,7 +217,10 @@ herda. `dockerfiles`: `{ path, baseImages[], stages, exposes[], args[] }`
 
 ### `databases`
 
-`{ databases: [{ id, name, kind, sources: ("dependency" | "docker" | "env" | "config")[], confidence, evidence[] }], orms: Tool[] }`.
+`{ databases: [{ id, name, kind, sources: ("dependency" | "docker" | "env" | "config")[], packages?, confidence, evidence[] }], orms: Tool[] }`.
+`packages` lista os diretórios dos pacotes que usam o banco: um driver de runtime, uma config
+de ORM ou de banco, ou código que lê uma variável cuja URL aponta para ele. Fica ausente
+quando nenhum é conhecido.
 
 ### `routes`
 
@@ -337,3 +342,31 @@ Um documento menor, só com os resultados do doctor:
   "config": { "sources": [ … ], "settings": { … } }
 }
 ```
+
+## `repolens graph --json`
+
+Como os pacotes e serviços se ligam (veja [`repolens graph`](cli.md#repolens-graph)):
+
+```jsonc
+{
+  "schemaVersion": 1,
+  "nodes": [
+    { "id": "package:apps/api", "kind": "package", "name": "@acme/api", "path": "apps/api", "workspace": true, "frameworks": ["Fastify"] },
+    { "id": "service:compose.yaml:db", "kind": "service", "name": "db", "project": ".", "source": "compose.yaml", "serviceKind": "database", "technology": { "id": "postgresql", "name": "PostgreSQL" }, "image": "postgres:17" },
+    { "id": "database:redis", "kind": "database", "name": "Redis" }
+  ],
+  "edges": [
+    { "from": "package:apps/api", "to": "service:compose.yaml:db", "kind": "uses", "variables": ["DATABASE_URL"] },
+    { "from": "package:apps/api", "to": "database:redis", "kind": "uses" }
+  ]
+}
+```
+
+- `nodes[].kind`: `"package"`, `"service"` (um serviço do Compose) ou `"database"` (um banco
+  que o código usa e nenhum serviço único do Compose fornece). `workspace` é `false` para a
+  raiz e para pacotes fora do workspace; `project` é o diretório do projeto do Compose.
+- `edges[].kind`: `"depends-on"` (com `dependency`: `"prod"`, `"dev"`, `"peer"` ou
+  `"optional"`), `"uses"` (com as `variables` que apontam para o destino, quando conhecidas),
+  `"built-from"` e `"starts-after"`.
+- `from` e `to` são `id`s de nós. Um `id` é montado com o caminho, ou com o arquivo do
+  Compose e o nome, então não muda quando outros nós são acrescentados.

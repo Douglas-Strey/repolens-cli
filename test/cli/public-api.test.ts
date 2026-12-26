@@ -7,7 +7,16 @@ import { sampleScanResult } from '../factories.ts'
 
 describe('public API', () => {
   it('exports the entry points and the option types they take', () => {
-    for (const name of ['scan', 'renderScan', 'renderDoctor', 'renderMarkdown', 'renderAgentContext', 'createStyle']) {
+    for (const name of [
+      'scan',
+      'buildGraph',
+      'renderMermaid',
+      'renderScan',
+      'renderDoctor',
+      'renderMarkdown',
+      'renderAgentContext',
+      'createStyle',
+    ]) {
       expect(typeof (api as Record<string, unknown>)[name]).toBe('function')
     }
     const style: Style = api.createStyle({ color: false, unicode: false })

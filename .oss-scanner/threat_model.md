@@ -41,7 +41,7 @@ victim runs RepoLens on it.
 
 ### Critical
 
-- **Code execution during analysis.** `repolens`, `scan`, `doctor`, `report`, `agent` and
+- **Code execution during analysis.** `repolens`, `scan`, `doctor`, `report`, `graph`, `agent` and
   `config` must never execute anything from the repository: no scripts, no
   importing/evaluating config files (they are read as text), no `git` binary, no Docker, no
   shell. Any path from repository content to execution in these commands.

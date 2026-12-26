@@ -152,6 +152,10 @@ Renderers are pure functions from `ScanResult` to a string: terminal (`renderSca
   (install, start services, dev, test, …). Every repository-derived argument goes
   through `shellQuote`, so a hostile file name can't turn a copy-pasted suggestion into
   a different command.
+- `src/output/graph.ts` derives the project graph (`repolens graph`, and the diagram in the
+  report) from a `ScanResult`, and leaves out any link that could mean two things.
+  `src/output/mermaid.ts` draws it; labels keep an allowlist of characters, so a hostile
+  package name can't add nodes, links or directives.
 - `src/output/shared/` holds the data-to-text helpers all formats use (labels, sort orders,
   summaries), so the terminal, Markdown and agent output agree.
 - `src/utils/text.ts` `cleanUntrusted` strips control, bidi, zero-width and Unicode tag

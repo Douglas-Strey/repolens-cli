@@ -83,6 +83,8 @@ interface Finding {
   source: DatabaseSource
   confidence: Confidence
   evidence: string
+  /** Package directories the finding shows using the database. */
+  packages?: readonly string[]
 }
 
 /** Go module path without its major-version suffix ("github.com/jackc/pgx/v5" → "github.com/jackc/pgx"). */
@@ -131,29 +133,33 @@ function dockerFindings(services: readonly Service[]): Finding[] {
   return findings
 }
 
-function configFindings(configs: DatabaseConfigs): Finding[] {
+function configFindings(configs: DatabaseConfigs, ownerOf: (file: string) => string): Finding[] {
   const findings: Finding[] = []
   const add = (
     map: ReadonlyMap<string, string>,
+    file: string,
     value: string,
     confidence: Confidence,
     describe: (value: string) => string,
   ) => {
     const id = map.get(value.trim().toLowerCase())
     // Only known values are echoed, never arbitrary text from the file.
-    if (id) findings.push({ id, source: 'config', confidence, evidence: describe(value.trim().toLowerCase()) })
+    if (id) {
+      const evidence = describe(value.trim().toLowerCase())
+      findings.push({ id, source: 'config', confidence, evidence, packages: [ownerOf(file)] })
+    }
   }
   for (const { file, provider } of configs.prismaProviders) {
-    add(PRISMA_PROVIDERS, provider, 'high', (v) => `Prisma datasource provider "${v}" in ${file}`)
+    add(PRISMA_PROVIDERS, file, provider, 'high', (v) => `Prisma datasource provider "${v}" in ${file}`)
   }
   for (const { file, dialect } of configs.drizzleDialects) {
-    add(DRIZZLE_DIALECTS, dialect, 'high', (v) => `Drizzle dialect "${v}" in ${file}`)
+    add(DRIZZLE_DIALECTS, file, dialect, 'high', (v) => `Drizzle dialect "${v}" in ${file}`)
   }
   for (const { file, engine } of configs.sqlcEngines) {
-    add(SQLC_ENGINES, engine, 'high', (v) => `sqlc engine "${v}" in ${file}`)
+    add(SQLC_ENGINES, file, engine, 'high', (v) => `sqlc engine "${v}" in ${file}`)
   }
   for (const { file, type } of configs.typeormTypes) {
-    add(TYPEORM_TYPES, type, 'medium', (v) => `TypeORM type "${v}" in ${file}`)
+    add(TYPEORM_TYPES, file, type, 'medium', (v) => `TypeORM type "${v}" in ${file}`)
   }
   return findings
 }
@@ -169,6 +175,8 @@ function dependencyFindings(refs: readonly DependencyRef[]): Finding[] {
       source: 'dependency',
       confidence: isRuntimeDependency(ref) ? 'high' : 'medium',
       evidence: dependencyEvidence(ref),
+      // A driver only tests use doesn't make the package a client of the database.
+      ...(isRuntimeDependency(ref) ? { packages: [ref.package] } : {}),
     })
   }
   return findings
@@ -194,6 +202,7 @@ function envFindings(variables: readonly EnvVariable[]): Finding[] {
         source: 'env',
         confidence: 'medium',
         evidence: `${variable.name} holds a ${scheme}:// URL in ${endpoint.file}`,
+        ...(variable.packages ? { packages: variable.packages } : {}),
       })
     }
     if (fromEndpoint) continue
@@ -236,11 +245,13 @@ function aggregateDatabases(findings: readonly Finding[]): Database[] {
   for (const [id, list] of byId) {
     const info = DATABASES.get(id)
     if (!info) continue
+    const packages = unique(list.flatMap((finding) => finding.packages ?? [])).sort(compareText)
     databases.push({
       id,
       name: info.name,
       kind: info.kind,
       sources: unique(list.map((finding) => finding.source)).sort(compareText) as DatabaseSource[],
+      ...(packages.length > 0 ? { packages } : {}),
       confidence: maxConfidence(list),
       evidence: rankEvidence(list),
     })
@@ -318,15 +329,16 @@ export function inferOrms(
  * the strongest of its signals; databases are ordered by confidence, then name.
  */
 export function inferDatabases(input: DatabaseInferenceInput): DatabasesSection {
+  const ownerOf = input.ownerOf ?? declaringPackageOf(input.dependencies)
   const findings = [
     ...dockerFindings(input.services),
-    ...configFindings(input.configs),
+    ...configFindings(input.configs, ownerOf),
     ...dependencyFindings(input.dependencies),
     ...envFindings(input.envVariables),
   ]
   return {
     databases: aggregateDatabases(findings),
-    orms: inferOrms(input.dependencies, input.configFiles ?? [], input.configs, input.ownerOf),
+    orms: inferOrms(input.dependencies, input.configFiles ?? [], input.configs, ownerOf),
   }
 }
 

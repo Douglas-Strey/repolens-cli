@@ -187,6 +187,8 @@ redacted, and `category` is one of `dev`, `start`, `build`, `test`, `lint`, `for
   Create React App `index.html`, schema libraries such as zod, Joi, envalid and t3-env, …).
   Comments are skipped.
 - `usedIn`: up to five files that reference the variable.
+- `packages` (optional): every package directory whose code reads the variable, tests and
+  Compose files left out.
 - `fallback`: every reference supplies a default (`process.env.PORT ?? 3000`, a schema
   default), so the variable is optional.
 - `testOnly`: only tests reference it (test files, test directories, test-runner configs).
@@ -210,7 +212,10 @@ from a file they `include` has that file as `source` and the including file as
 
 ### `databases`
 
-`{ databases: [{ id, name, kind, sources: ("dependency" | "docker" | "env" | "config")[], confidence, evidence[] }], orms: Tool[] }`.
+`{ databases: [{ id, name, kind, sources: ("dependency" | "docker" | "env" | "config")[], packages?, confidence, evidence[] }], orms: Tool[] }`.
+`packages` lists the package directories that use the database: a runtime driver, an ORM or
+database config, or code that reads a variable whose URL points at it. It is absent when
+none is known.
 
 ### `routes`
 
@@ -329,3 +334,31 @@ A smaller document with just the doctor results:
   "config": { "sources": [ … ], "settings": { … } }
 }
 ```
+
+## `repolens graph --json`
+
+How the packages and services fit together (see [`repolens graph`](cli.md#repolens-graph)):
+
+```jsonc
+{
+  "schemaVersion": 1,
+  "nodes": [
+    { "id": "package:apps/api", "kind": "package", "name": "@acme/api", "path": "apps/api", "workspace": true, "frameworks": ["Fastify"] },
+    { "id": "service:compose.yaml:db", "kind": "service", "name": "db", "project": ".", "source": "compose.yaml", "serviceKind": "database", "technology": { "id": "postgresql", "name": "PostgreSQL" }, "image": "postgres:17" },
+    { "id": "database:redis", "kind": "database", "name": "Redis" }
+  ],
+  "edges": [
+    { "from": "package:apps/api", "to": "service:compose.yaml:db", "kind": "uses", "variables": ["DATABASE_URL"] },
+    { "from": "package:apps/api", "to": "database:redis", "kind": "uses" }
+  ]
+}
+```
+
+- `nodes[].kind`: `"package"`, `"service"` (a Compose service) or `"database"` (one the code
+  uses and no single Compose service provides). `workspace` is `false` for the root and for
+  packages outside the workspace; `project` is the directory of the Compose project.
+- `edges[].kind`: `"depends-on"` (with `dependency`: `"prod"`, `"dev"`, `"peer"` or
+  `"optional"`), `"uses"` (with the `variables` that point at the target, when known),
+  `"built-from"` and `"starts-after"`.
+- `from` and `to` are node `id`s. An `id` is built from the path or the Compose file and
+  name, so it stays the same when other nodes are added.

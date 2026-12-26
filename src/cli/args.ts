@@ -6,7 +6,7 @@ import { closestWord } from '../utils/suggest.ts'
 export { closestWord, editDistance } from '../utils/suggest.ts'
 export type { FailOn }
 
-export const COMMANDS = ['scan', 'doctor', 'report', 'setup', 'agent', 'config', 'mcp', 'help'] as const
+export const COMMANDS = ['scan', 'doctor', 'report', 'graph', 'setup', 'agent', 'config', 'mcp', 'help'] as const
 export type Command = (typeof COMMANDS)[number]
 
 const FAIL_ON_VALUES: readonly FailOn[] = ['error', 'warning', 'info', 'never']
