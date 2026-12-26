@@ -1,9 +1,13 @@
 version: 2
 updates:
+  # At night, when GitHub's macOS runners tend to be less busy.
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
+      day: wednesday
+      time: "01:30"
+      timezone: America/Sao_Paulo
     groups:
       dev-dependencies:
         dependency-type: development
@@ -17,3 +21,5 @@ updates:
     directory: /
     schedule:
       interval: monthly
+      time: "01:30"
+      timezone: America/Sao_Paulo

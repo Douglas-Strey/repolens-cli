@@ -34,7 +34,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest]
         node: [22, 24, 26]
     steps:
       - name: Keep line endings as committed
@@ -47,6 +47,39 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
+
+  # One job for every Node.js version: GitHub's macOS runners are scarce, and a job that
+  # never gets one is cancelled and blocks the merge. A failure doesn't stop the next version.
+  test-macos:
+    name: Test (macos-latest)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        id: install
+      - name: Test on Node 22
+        run: node --version && pnpm test
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        with:
+          node-version: 24
+      - name: Test on Node 24
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: node --version && pnpm test
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        with:
+          node-version: 26
+      - name: Test on Node 26
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: node --version && pnpm test
 
   package:
     name: Build & smoke-test package
